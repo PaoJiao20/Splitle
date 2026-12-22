@@ -156,7 +156,7 @@
   }
   .cover-title .le { color: var(--red); }
   .cover-sub {
-    margin: 10px 0 26px;
+    margin: 10px 0 22px;
     font-size: 17px;
     line-height: 1.35;
     color: var(--ink);
@@ -193,8 +193,25 @@
     0%   { transform: scale(1);   opacity: 0.9; }
     100% { transform: scale(1.12); opacity: 0; }
   }
+  .cover-stats {
+    margin-top: 20px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--line);
+    color: var(--green-deep);
+  }
+  .chip b { color: var(--red); font-variant-numeric: tabular-nums; }
   .cover-meta {
-    margin-top: 22px;
+    margin-top: 16px;
     font-size: 12px;
     font-weight: 800;
     letter-spacing: 1.5px;
@@ -508,7 +525,6 @@
   .btn:disabled { opacity: 0.25; cursor: not-allowed; }
   .btn.ghost { background: transparent; color: var(--green); border: 2px solid var(--green); }
   .btn.debug { background: #FFF4E5; color: #7A4100; border: 2px dashed #C77700; }
-  .btn.green { background: var(--green); }
 
   /* ---------- Results screen ---------- */
   #results {
@@ -545,6 +561,37 @@
   .pct-line { font-size: clamp(18px, 2.6vw, 24px); font-weight: 700; margin: 6px 0 0; }
   .pct-line b { color: var(--red); }
   .model-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 22px;
+  }
+  .stat {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+  }
+  .stat-num {
+    display: block;
+    font-size: 36px;
+    font-weight: 900;
+    color: var(--red);
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-label {
+    display: block;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
 
   .card {
     background: #fff;
@@ -590,12 +637,12 @@
     footer.bottom { padding: 12px 14px; }
     .btn { padding: 12px 20px; font-size: 15px; }
     .hint { font-size: 14px; }
-    .qbar { padding: 12px 14px 10px; }
     table.rounds { font-size: 13px; }
     table.rounds th, table.rounds td { padding: 7px 4px; }
     .tag { display: none; }
     .play-btn { padding: 18px 48px; font-size: 20px; }
     .howto-title { font-size: 26px; }
+    .stat-num { font-size: 30px; }
   }
 </style>
 </head>
@@ -615,16 +662,20 @@
   <div class="snow" style="left:92%; width:5px;  height:5px;  animation-duration:9s;  animation-delay:-8s"></div>
   <div class="snow" style="left:46%; width:4px;  height:4px;  animation-duration:12s; animation-delay:-10s"></div>
 
-  <div class="tag t1">Wake up before your alarm?</div>
-  <div class="tag t2">Self-checkout or regular line?</div>
-  <div class="tag t3">Free fries by accident?</div>
-  <div class="tag t4">100 humans vs. 1 gorilla?</div>
+  <div class="tag t1">Pineapple on pizza?</div>
+  <div class="tag t2">Dogs or cats?</div>
+  <div class="tag t3">Window or aisle seat?</div>
+  <div class="tag t4">Over or under?</div>
 
   <div class="cover-card">
     <div class="cover-kicker">Guess the crowd. Draw the line.</div>
     <h1 class="cover-title">Split<span class="le">le</span></h1>
     <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
     <button class="play-btn" id="playBtn">Play</button>
+    <div class="cover-stats">
+      <div class="chip">🔥 Streak <b id="coverStreak">0</b></div>
+      <div class="chip">👥 Players today <b id="coverPlayers">0</b></div>
+    </div>
     <div class="cover-meta">5 questions · 75 points · new every day</div>
   </div>
 </div>
@@ -709,6 +760,17 @@
   <div class="model-note" id="resultNote"></div>
   <div class="model-note" id="modelNote"></div>
 
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-num" id="streakNum">0</span>
+      <span class="stat-label">Day streak</span>
+    </div>
+    <div class="stat">
+      <span class="stat-num" id="playersNum">0</span>
+      <span class="stat-label">Players today</span>
+    </div>
+  </div>
+
   <div class="card">
     <h3>Player distribution</h3>
     <svg id="chart" viewBox="0 0 400 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Score distribution"></svg>
@@ -760,16 +822,16 @@
     {
       date: "2026-12-22",
       questions: [
-        { q: "Wake up 15 minutes before your alarm",
-          A: "Sleep 15 more minutes", B: "Get up now", pctA: 70 },
-        { q: "30 grocery items, regular lines full, 15-item self-checkout open",
-          A: "Stay in regular line", B: "Use self-checkout", pctA: 68 },
-        { q: "Drive-thru cashier accidentally gives you free fries",
-          A: "Keep the fries", B: "Loop around and return them", pctA: 84 },
-        { q: "100 unarmed humans vs. 1 silverback gorilla",
-          A: "100 Humans win", B: "1 Gorilla wins", pctA: 72 },
-        { q: "Take $10M, but an immortal snail follows you forever and kills you on touch",
-          A: "Take the $10M", B: "Decline the money", pctA: 76 }
+        { q: "Pineapple on pizza?",
+          A: "Yes", B: "No", pctA: 62 },
+        { q: "Window or aisle seat on a plane?",
+          A: "Window", B: "Aisle", pctA: 58 },
+        { q: "Shower in the morning or at night?",
+          A: "Morning", B: "Night", pctA: 39 },
+        { q: "Toilet paper: over or under?",
+          A: "Over", B: "Under", pctA: 78 },
+        { q: "Dogs or cats?",
+          A: "Dogs", B: "Cats", pctA: 73 }
       ]
     },
     {
@@ -808,12 +870,13 @@
   const POOL_SIZE = 50;        // virtual items per question
   const SEED_MEAN = 34;        // empirical model: mean score (out of 75)
   const SEED_SD = 9;           // empirical model: standard deviation
-  const SWITCH_AT = 50;        // real human results needed before using real data
+  const SWITCH_AT = 50;        // results needed before using real data
   const MAJORITY_PTS = 5;
   const MAX_ROUND = 15;        // 5 majority + 10 accuracy
   const MAX_TOTAL = 75;
   const KDE_BANDWIDTH = 2.5;
   const STORE_PREFIX = "splitle-v3-";
+  const STREAK_KEY = "splitle-streak-v1";
   const HOWTO_KEY = "splitle-skip-howto";
 
   /* ---------- Helpers ---------- */
@@ -834,11 +897,15 @@
   }
 
   /* ---------- Dates & puzzle selection ---------- */
-  function todayKey() {
-    const d = new Date();
+  function keyFromDate(d) {
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${d.getFullYear()}-${m}-${day}`;
+  }
+  function todayKey() { return keyFromDate(new Date()); }
+  function shiftKey(key, days) {
+    const [y, m, d] = key.split("-").map(Number);
+    return keyFromDate(new Date(y, m - 1, d + days));
   }
   function dayNumber(key) {
     const [y, m, d] = key.split("-").map(Number);
@@ -856,6 +923,34 @@
   const QUESTIONS = puzzle.questions;
   const ROUNDS = QUESTIONS.length;
   const DAY_KEY = todayKey();
+
+  /* ---------- Streak (per device, counts recorded plays only) ---------- */
+  function loadStreak() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STREAK_KEY));
+      if (s && typeof s.count === "number" && typeof s.last === "string") return s;
+    } catch (_) {}
+    return { count: 0, last: null };
+  }
+  function saveStreak(s) {
+    try { localStorage.setItem(STREAK_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+  // Streak shown to the player: it stays alive if they played today or yesterday.
+  function currentStreak() {
+    const s = loadStreak();
+    if (!s.last) return 0;
+    const t = todayKey();
+    return (s.last === t || s.last === shiftKey(t, -1)) ? s.count : 0;
+  }
+  // Called once when a recorded play finishes.
+  function recordStreakPlay() {
+    const t = todayKey();
+    const s = loadStreak();
+    if (s.last === t) return s.count;
+    const count = s.last === shiftKey(t, -1) ? s.count + 1 : 1;
+    saveStreak({ count, last: t });
+    return count;
+  }
 
   /* ---------- Preferences ---------- */
   function howtoSkipped() {
@@ -879,7 +974,7 @@
     return {
       hasVoted: false,
       pools: QUESTIONS.map(q => makePool(q.pctA)),
-      records: [],      // real human scores for this day: { score, id }
+      records: [],      // { score, id, sim }
       myResult: null
     };
   }
@@ -898,6 +993,12 @@
     try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) {}
   }
   let state = loadState();
+
+  /* ---------- Player counts ---------- */
+  // Real players today: recorded human plays only (simulated entries excluded).
+  function humanCount() { return state.records.filter(r => !r.sim).length; }
+  // Everything feeding the distribution, including simulated test entries.
+  function totalCount() { return state.records.length; }
 
   /* ---------- Pools ---------- */
   function countA(pool) {
@@ -945,7 +1046,7 @@
   }
 
   /* ---------- Percentile model ----------
-     Before SWITCH_AT real players: empirical normal model (mean 34, SD 9).
+     Before SWITCH_AT results: empirical normal model (mean 34, SD 9).
      From SWITCH_AT onward: percentile and chart come from real stored scores.
   */
   function erf(x) {
@@ -959,8 +1060,7 @@
   const normCdf = z => 0.5 * (1 + erf(z / Math.SQRT2));
   const normPdf = x => Math.exp(-0.5 * ((x - SEED_MEAN) / SEED_SD) ** 2) / (SEED_SD * Math.sqrt(2 * Math.PI));
 
-  function realCount() { return state.records.length; }
-  function usingModel() { return realCount() < SWITCH_AT; }
+  function usingModel() { return totalCount() < SWITCH_AT; }
 
   function percentileFor(score, selfId) {
     if (usingModel()) {
@@ -990,6 +1090,7 @@
 
   const el = {
     cover: $("cover"), playBtn: $("playBtn"),
+    coverStreak: $("coverStreak"), coverPlayers: $("coverPlayers"),
     howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
     game: $("game"), results: $("results"),
     progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
@@ -1002,12 +1103,18 @@
     hint: $("hint"), actionBtn: $("actionBtn"),
     finalScore: $("finalScore"), pctLine: $("pctLine"),
     resultNote: $("resultNote"), modelNote: $("modelNote"),
+    streakNum: $("streakNum"), playersNum: $("playersNum"),
     chart: $("chart"), roundRows: $("roundRows"), totalCell: $("totalCell"),
     resultsDate: $("resultsDate"),
     shareBtn: $("shareBtn"), playAgainBtn: $("playAgainBtn"),
     simBtn: $("simBtn"), resetBtn: $("resetBtn"),
     sharePreview: $("sharePreview"), status: $("status")
   };
+
+  function renderCoverStats() {
+    el.coverStreak.textContent = currentStreak();
+    el.coverPlayers.textContent = humanCount().toLocaleString();
+  }
 
   /* Words hide when they can no longer fit in their panel; percentages always stay. */
   function wordsFit(panel, choice, big) {
@@ -1036,6 +1143,7 @@
 
   function showCover(show) {
     el.cover.classList.toggle("gone", !show);
+    if (show) renderCoverStats();
   }
 
   function beginAfterInstructions() {
@@ -1180,9 +1288,10 @@
 
     // 2) Human score is stored for this day's distribution
     const id = uid();
-    state.records.push({ score: total, id });
+    state.records.push({ score: total, id, sim: false });
 
-    // 3) Lock this device for today
+    // 3) Advance the streak (once per day) and lock this device for today
+    recordStreakPlay();
     state.hasVoted = true;
     state.myResult = { id, total, rounds: game.rounds, date: new Date().toISOString() };
     saveState();
@@ -1223,6 +1332,7 @@
       </tr>`;
     }).join("");
 
+    el.streakNum.textContent = currentStreak();
     renderPercentileAndChart();
   }
 
@@ -1230,13 +1340,14 @@
     if (!lastData) return;
     const pct = percentileFor(lastData.total, lastData.id);
     el.pctLine.innerHTML = `You outscored <b>${pct}%</b> of players`;
+    el.playersNum.textContent = humanCount().toLocaleString();
 
     if (usingModel()) {
       el.modelNote.textContent =
-        `Estimate from our model · ${realCount()} of ${SWITCH_AT} players today. ` +
+        `Estimate from our model · ${totalCount()} of ${SWITCH_AT} results today. ` +
         `Switches to real results at ${SWITCH_AT}.`;
     } else {
-      el.modelNote.textContent = `Based on ${realCount()} real players today.`;
+      el.modelNote.textContent = `Based on ${totalCount()} results today.`;
     }
     drawChart(lastData.total);
   }
@@ -1285,7 +1396,9 @@
       r.total >= 12 ? "🎄" : r.total >= 6 ? "🎁" : "❄️"
     ).join("");
     const pct = percentileFor(data.total, data.id);
-    return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅`;
+    const streak = currentStreak();
+    const streakLine = streak > 0 ? `\n🔥 ${streak}-day streak` : "";
+    return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅${streakLine}`;
   }
 
   async function copyText(text) {
@@ -1367,18 +1480,22 @@
   el.playAgainBtn.addEventListener("click", startPlaythrough);
 
   el.simBtn.addEventListener("click", () => {
-    // Test scores feed the distribution only. They never touch the pools.
-    // They count toward the switch point so you can test the 50-player cutover.
+    // Simulated scores feed the distribution and the 50-result switch only.
+    // They are excluded from the player count and never touch the pools.
     for (let k = 0; k < 25; k++) {
-      state.records.push({ score: simScore(), id: null });
+      state.records.push({ score: simScore(), id: null, sim: true });
     }
     saveState();
-    el.status.textContent = `Added 25 simulated results. Real-data count: ${realCount()}.`;
+    el.status.textContent =
+      `Added 25 simulated results. Players today: ${humanCount()}. Total results: ${totalCount()}.`;
     if (lastData) renderPercentileAndChart();
   });
 
   el.resetBtn.addEventListener("click", () => {
-    try { localStorage.removeItem(storageKey()); } catch (_) {}
+    try {
+      localStorage.removeItem(storageKey());
+      localStorage.removeItem(STREAK_KEY);
+    } catch (_) {}
     state = freshState();
     saveState();
     setHowtoSkipped(false);
@@ -1390,6 +1507,7 @@
   });
 
   /* ---------- Boot ---------- */
+  renderCoverStats();
   if (state.hasVoted && state.myResult) {
     showCover(false);
     showResults({ ...state.myResult, test: false });
