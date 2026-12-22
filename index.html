@@ -571,7 +571,7 @@
 
   .stats {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: 12px;
     margin-top: 22px;
   }
@@ -681,7 +681,6 @@
     <button class="play-btn" id="playBtn" disabled>Play</button>
     <div class="cover-stats">
       <div class="chip">🔥 Streak <b id="coverStreak">…</b></div>
-      <div class="chip">👥 Players today <b id="coverPlayers">…</b></div>
     </div>
     <div class="cover-note hidden" id="coverNote"></div>
     <div class="cover-meta">5 questions · 75 points · new every day</div>
@@ -772,10 +771,6 @@
     <div class="stat">
       <span class="stat-num" id="streakNum">0</span>
       <span class="stat-label">Day streak</span>
-    </div>
-    <div class="stat">
-      <span class="stat-num" id="playersNum">0</span>
-      <span class="stat-label">Players today</span>
     </div>
   </div>
 
@@ -959,13 +954,10 @@
 
   /* ---------- Server ---------- */
   async function api(url, opts = {}) {
-    const headers = Object.assign(
-      { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY },
-      opts.headers || {}
-    );
+    const headers = Object.assign({ apikey: SUPABASE_KEY }, opts.headers || {});
     const res = await fetch(url, Object.assign({}, opts, { headers }));
     if (!res.ok) {
-      const err = new Error(await res.text());
+      const err = new Error(`${res.status}: ${await res.text()}`);
       err.status = res.status;
       throw err;
     }
@@ -990,9 +982,9 @@
   }
 
   /* ---------- Shared state ---------- */
-  let dayRows = [];     // every saved row for today
-  let pools = [];       // one pool per question, rebuilt from dayRows
-  let myRow = null;     // this browser's saved play for today
+  let dayRows = [];
+  let pools = [];
+  let myRow = null;
   let streakCount = 0;
 
   // Rebuild pools the same way in every browser: seed items get replaced in
@@ -1026,7 +1018,6 @@
     myRow = dayRows.find(r => r.browser_id === BID && !r.is_sim) || null;
   }
 
-  function humanCount() { return dayRows.filter(r => !r.is_sim).length; }
   function totalCount() { return dayRows.length; }
 
   /* ---------- Pools ---------- */
@@ -1108,7 +1099,7 @@
 
   const el = {
     cover: $("cover"), playBtn: $("playBtn"),
-    coverStreak: $("coverStreak"), coverPlayers: $("coverPlayers"), coverNote: $("coverNote"),
+    coverStreak: $("coverStreak"), coverNote: $("coverNote"),
     howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
     game: $("game"), results: $("results"),
     progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
@@ -1121,7 +1112,7 @@
     hint: $("hint"), actionBtn: $("actionBtn"),
     finalScore: $("finalScore"), pctLine: $("pctLine"),
     resultNote: $("resultNote"), modelNote: $("modelNote"),
-    streakNum: $("streakNum"), playersNum: $("playersNum"),
+    streakNum: $("streakNum"),
     chart: $("chart"), roundRows: $("roundRows"), totalCell: $("totalCell"),
     resultsDate: $("resultsDate"),
     shareBtn: $("shareBtn"), playAgainBtn: $("playAgainBtn"),
@@ -1131,7 +1122,6 @@
 
   function renderCoverStats() {
     el.coverStreak.textContent = streakCount;
-    el.coverPlayers.textContent = humanCount().toLocaleString();
   }
 
   /* Words hide when they can no longer fit in their panel; percentages always stay. */
@@ -1320,12 +1310,12 @@
       showResults({ rounds: game.rounds, total, test: false });
     } catch (e) {
       if (e.status === 409) {
-        // This browser already has a play for today. Show the saved one.
         await refreshDay().catch(() => {});
         const saved = myRow || { rounds: game.rounds, score: total };
         showResults({ rounds: saved.rounds, total: saved.score, test: false,
           note: "This browser already played today." });
       } else {
+        console.error("Splitle save error:", e);
         game.done = false;
         el.actionBtn.disabled = false;
         el.hint.innerHTML = "Couldn't save your result. Check your connection, then tap Results to try again.";
@@ -1375,7 +1365,6 @@
     if (!lastData) return;
     const pct = percentileFor(lastData.total, BID);
     el.pctLine.innerHTML = `You outscored <b>${pct}%</b> of players`;
-    el.playersNum.textContent = humanCount().toLocaleString();
 
     if (usingModel()) {
       el.modelNote.textContent =
@@ -1515,7 +1504,7 @@
 
   el.simBtn.addEventListener("click", async () => {
     // Simulated rows go to the shared table flagged is_sim. They count toward
-    // the switch point and the distribution, but not players or the percentages.
+    // the switch point and the distribution, but not the percentages.
     const rows = Array.from({ length: 25 }, () => ({
       day: DAY_KEY,
       browser_id: "sim-" + newId(),
@@ -1531,10 +1520,10 @@
         body: JSON.stringify(rows)
       });
       await refreshDay();
-      el.status.textContent =
-        `Added 25 simulated results. Players today: ${humanCount()}. Total results: ${totalCount()}.`;
+      el.status.textContent = `Added 25 simulated results. Total results: ${totalCount()}.`;
       if (lastData) renderPercentileAndChart();
     } catch (e) {
+      console.error("Splitle sim error:", e);
       el.status.textContent = "Couldn't add simulated results. Check the connection.";
     }
     el.simBtn.disabled = false;
@@ -1563,7 +1552,9 @@
       await refreshDay();
       streakCount = await fetchStreak();
     } catch (e) {
-      el.coverNote.textContent = "Couldn't reach the shared board. Check your connection and refresh.";
+      console.error("Splitle server error:", e);
+      el.coverNote.textContent =
+        "Couldn't reach the shared board: " + String(e.message || e).slice(0, 160);
       el.coverNote.classList.remove("hidden");
     }
     el.playBtn.disabled = false;
