@@ -6,22 +6,24 @@
 <title>Splitle</title>
 <style>
   :root {
-    --left: #FFD84D;
-    --left-ink: #111111;
-    --right: #1D3557;
-    --right-ink: #FFFFFF;
-    --accent: #FF2E63;
-    --ink: #121212;
-    --muted: #6B7280;
-    --paper: #FAFAF7;
-    --line: #E5E5E0;
+    --red: #C62828;
+    --red-deep: #8E1B1B;
+    --green: #1B5E20;
+    --green-deep: #0E3B26;
+    --gold: #F4C542;
+    --accent: #E63946;
+    --ink: #1B1B1B;
+    --muted: #6B6B6B;
+    --snow: #FFF9F0;
+    --paper: #FFFDF8;
+    --line: #EADFD0;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; }
   body {
     font-family: "Franklin Gothic Medium", "Helvetica Neue", Helvetica, Arial, sans-serif;
     color: var(--ink);
-    background: var(--paper);
+    background: var(--snow);
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
   }
@@ -33,22 +35,29 @@
     inset: 0;
     z-index: 50;
     overflow: hidden;
-    background: var(--right);
+    background: var(--green-deep);
   }
   #cover.gone { display: none; }
   .cover-left {
     position: absolute;
     top: 0; bottom: 0; left: 0;
     width: 50%;
-    background: var(--left);
+    background: var(--red);
     animation: drift 7s ease-in-out infinite;
+  }
+  .cover-left::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: repeating-linear-gradient(
+      45deg, rgba(255,255,255,0.08) 0 14px, transparent 14px 28px);
   }
   .cover-divider {
     position: absolute;
     top: 0; bottom: 0; right: -2px;
-    width: 4px;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.2), 0 0 30px rgba(255,255,255,0.6);
+    width: 5px;
+    background: var(--gold);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.2), 0 0 30px rgba(244,197,66,0.6);
   }
   .cover-divider::after {
     content: "\2194";
@@ -57,17 +66,31 @@
     transform: translate(-50%, -50%);
     width: 46px; height: 46px;
     border-radius: 50%;
-    background: #fff;
-    color: #111;
+    background: var(--gold);
+    color: var(--ink);
     display: grid;
     place-items: center;
     font-size: 18px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
   }
   @keyframes drift {
     0%   { width: 36%; }
     50%  { width: 64%; }
     100% { width: 36%; }
+  }
+  .snow {
+    position: absolute;
+    top: -12px;
+    border-radius: 50%;
+    background: #fff;
+    opacity: 0.85;
+    animation: fall linear infinite;
+    pointer-events: none;
+  }
+  @keyframes fall {
+    0%   { transform: translateY(0) translateX(0); }
+    50%  { transform: translateY(55vh) translateX(18px); }
+    100% { transform: translateY(115vh) translateX(-10px); }
   }
   .tag {
     position: absolute;
@@ -75,16 +98,17 @@
     font-size: clamp(14px, 2vw, 22px);
     padding: 6px 12px;
     border-radius: 10px;
-    opacity: 0.85;
+    opacity: 0.92;
     animation: floaty 6s ease-in-out infinite;
     pointer-events: none;
     max-width: 260px;
     line-height: 1.2;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25);
   }
-  .tag.t1 { top: 12%; left: 6%;  background: var(--ink); color: var(--left); animation-delay: 0s; }
-  .tag.t2 { top: 72%; left: 12%; background: #fff; color: var(--ink); animation-delay: -2s; }
-  .tag.t3 { top: 16%; right: 6%; background: var(--accent); color: #fff; animation-delay: -4s; }
-  .tag.t4 { top: 74%; right: 10%; background: var(--left); color: var(--ink); animation-delay: -1s; }
+  .tag.t1 { top: 12%; left: 6%;  background: var(--green); color: #fff; animation-delay: 0s; }
+  .tag.t2 { top: 72%; left: 12%; background: #fff; color: var(--red-deep); animation-delay: -2s; }
+  .tag.t3 { top: 16%; right: 6%; background: var(--gold); color: var(--ink); animation-delay: -4s; }
+  .tag.t4 { top: 74%; right: 10%; background: var(--red); color: #fff; animation-delay: -1s; }
   @keyframes floaty {
     0%, 100% { transform: translateY(0) rotate(-2deg); }
     50%      { transform: translateY(-14px) rotate(2deg); }
@@ -97,10 +121,19 @@
     width: min(88vw, 460px);
     background: var(--paper);
     border-radius: 28px;
-    padding: 36px 28px 30px;
+    padding: 40px 28px 30px;
     text-align: center;
-    box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+    box-shadow: 0 30px 80px rgba(0,0,0,0.4);
     animation: rise 0.8s cubic-bezier(.2,.8,.2,1) both;
+    border-top: 14px solid var(--green);
+  }
+  .cover-card::before {
+    content: "";
+    position: absolute;
+    top: -22px; left: 0; right: 0;
+    height: 18px;
+    background-image: radial-gradient(circle, var(--gold) 4px, transparent 5px);
+    background-size: 26px 18px;
   }
   @keyframes rise {
     from { opacity: 0; transform: translate(-50%, -40%) scale(0.96); }
@@ -111,7 +144,7 @@
     font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: var(--muted);
+    color: var(--green);
   }
   .cover-title {
     margin: 10px 0 4px;
@@ -119,8 +152,9 @@
     font-weight: 900;
     letter-spacing: -0.05em;
     line-height: 0.95;
+    color: var(--green-deep);
   }
-  .cover-title .le { color: var(--accent); }
+  .cover-title .le { color: var(--red); }
   .cover-sub {
     margin: 10px 0 26px;
     font-size: 17px;
@@ -133,7 +167,7 @@
     border: 0;
     padding: 20px 60px;
     border-radius: 999px;
-    background: var(--ink);
+    background: var(--red);
     color: #fff;
     font: inherit;
     font-size: 22px;
@@ -142,6 +176,7 @@
     text-transform: uppercase;
     cursor: pointer;
     transition: transform 0.15s;
+    box-shadow: 0 6px 0 var(--red-deep);
   }
   .play-btn:hover { transform: scale(1.05); }
   .play-btn::before, .play-btn::after {
@@ -149,1093 +184,6 @@
     position: absolute;
     inset: -2px;
     border-radius: 999px;
-    border: 3px solid var(--accent);
+    border: 3px solid var(--gold);
     animation: ping 2s ease-out infinite;
-    pointer-events: none;
-  }
-  .play-btn::after { animation-delay: 1s; }
-  @keyframes ping {
-    0%   { transform: scale(1);   opacity: 0.9; }
-    100% { transform: scale(1.12); opacity: 0; }
-  }
-  .cover-meta {
-    margin-top: 22px;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  /* ---------- How to play ---------- */
-  #howto {
-    position: fixed;
-    inset: 0;
-    z-index: 40;
-    background: var(--paper);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    overflow-y: auto;
-  }
-  #howto.gone { display: none; }
-  .howto-card {
-    width: min(92vw, 520px);
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 24px;
-    padding: 30px 26px 24px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.12);
-  }
-  .howto-kicker {
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .howto-title {
-    margin: 6px 0 16px;
-    font-size: 32px;
-    font-weight: 900;
-    letter-spacing: -0.03em;
-  }
-  .howto-steps {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    gap: 14px;
-  }
-  .howto-steps li {
-    display: grid;
-    grid-template-columns: 34px 1fr;
-    gap: 12px;
-    align-items: start;
-    font-size: 16px;
-    line-height: 1.4;
-  }
-  .step-num {
-    width: 34px; height: 34px;
-    border-radius: 50%;
-    background: var(--ink);
-    color: #fff;
-    display: grid;
-    place-items: center;
-    font-weight: 900;
-    font-size: 15px;
-  }
-  .howto-steps strong { color: var(--ink); }
-  .howto-foot {
-    margin-top: 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .skip-label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    color: var(--muted);
-    cursor: pointer;
-    user-select: none;
-  }
-  .skip-label input {
-    width: 18px; height: 18px;
-    accent-color: var(--ink);
-    cursor: pointer;
-    margin: 0;
-  }
-
-  /* ---------- Game screen ---------- */
-  #game {
-    height: 100vh;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-  }
-  header.top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 18px;
-    border-bottom: 1px solid var(--line);
-  }
-  .brand { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; }
-  .brand .le { color: var(--accent); }
-  .progress { display: flex; gap: 6px; }
-  .progress span { width: 26px; height: 6px; border-radius: 3px; background: var(--line); }
-  .progress span.done { background: var(--ink); }
-  .progress span.now { background: var(--accent); }
-
-  .qbar { padding: 14px 18px 12px; text-align: center; }
-  .qcount {
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-    color: var(--muted);
-    font-weight: 700;
-  }
-  .qtext {
-    font-size: clamp(18px, 2.6vw, 26px);
-    font-weight: 800;
-    line-height: 1.2;
-    margin-top: 4px;
-  }
-  #testBanner {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    background: #FFF4E5;
-    color: #7A4100;
-    padding: 4px 10px;
-    border-radius: 999px;
-    margin-bottom: 8px;
-  }
-
-  #stage {
-    position: relative;
-    flex: 1;
-    min-height: 340px;
-    display: flex;
-    overflow: hidden;
-    user-select: none;
-    -webkit-user-select: none;
-  }
-  .panel {
-    position: relative;
-    height: 100%;
-    flex-shrink: 0;
-    min-width: 0;
-    overflow: hidden;
-    transition: background 0.2s ease;
-  }
-  #left  { background: var(--left);  color: var(--left-ink); width: 50%; cursor: pointer; }
-  #right { background: var(--right); color: var(--right-ink); width: 50%; cursor: pointer; }
-  #stage.locked-pick #left, #stage.locked-pick #right { cursor: default; }
-  #left.selected, #right.selected { box-shadow: inset 0 0 0 6px #111; }
-
-  .side {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 16px;
-    pointer-events: none;
-  }
-  .pick-label {
-    font-size: 11px;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    margin-bottom: 10px;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .panel.selected .pick-label { opacity: 1; }
-  .big {
-    font-size: clamp(28px, 4.5vw, 56px);
-    font-weight: 800;
-    letter-spacing: -0.03em;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    line-height: 1;
-  }
-  .choice {
-    margin-top: 14px;
-    font-size: clamp(22px, 3.6vw, 44px);
-    font-weight: 800;
-    line-height: 1.1;
-    max-width: 100%;
-    overflow-wrap: anywhere;
-  }
-
-  #divider {
-    position: absolute;
-    top: 0; bottom: 0;
-    left: 50%;
-    width: 0;
-    z-index: 4;
-  }
-  #divider .line {
-    position: absolute;
-    top: 0; bottom: 0;
-    left: -2px;
-    width: 4px;
-    background: #fff;
-    box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
-  }
-  #divider .hit {
-    position: absolute;
-    top: 0; bottom: 0;
-    left: -24px;
-    width: 48px;
-    cursor: ew-resize;
-    touch-action: none;
-  }
-  #divider .handle {
-    position: absolute;
-    top: 50%; left: 0;
-    transform: translate(-50%, -50%);
-    width: 52px; height: 52px;
-    border-radius: 50%;
-    background: #fff;
-    color: #111;
-    display: grid;
-    place-items: center;
-    font-size: 20px;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
-    transition: opacity 0.2s, background 0.2s;
-  }
-  #divider.locked .hit { cursor: default; }
-  #divider.locked .handle { background: #d9d9d9; }
-  #divider.inactive .handle { opacity: 0.35; }
-  #divider .hit:focus { outline: none; }
-  #divider:focus-within .handle { box-shadow: 0 0 0 4px #111, 0 4px 16px rgba(0,0,0,0.25); }
-
-  #realLine {
-    position: absolute;
-    top: 0; bottom: 0;
-    left: 50%;
-    width: 4px;
-    margin-left: -2px;
-    background: var(--accent);
-    z-index: 5;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  #realLine.show { opacity: 1; }
-  #realLine .badge {
-    position: absolute;
-    bottom: 18px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--accent);
-    color: #fff;
-    font-size: 12px;
-    font-weight: 800;
-    letter-spacing: 0.8px;
-    text-transform: uppercase;
-    padding: 7px 12px;
-    border-radius: 999px;
-    white-space: nowrap;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
-  }
-
-  footer.bottom {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 14px 18px;
-    border-top: 1px solid var(--line);
-    min-height: 74px;
-  }
-  .hint { font-size: 15px; color: var(--muted); line-height: 1.35; flex: 1; }
-  .hint strong { color: var(--ink); }
-  .btn {
-    appearance: none;
-    border: 0;
-    border-radius: 999px;
-    padding: 13px 26px;
-    font: inherit;
-    font-weight: 800;
-    font-size: 16px;
-    background: var(--ink);
-    color: #fff;
-    cursor: pointer;
-    letter-spacing: 0.2px;
-    transition: transform 0.1s, opacity 0.2s;
-    white-space: nowrap;
-  }
-  .btn:hover:not(:disabled) { transform: translateY(-1px); }
-  .btn:disabled { opacity: 0.25; cursor: not-allowed; }
-  .btn.ghost { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
-  .btn.debug { background: #FFF4E5; color: #7A4100; border: 2px dashed #C77700; }
-
-  /* ---------- Results screen ---------- */
-  #results {
-    min-height: 100%;
-    padding: 28px 20px 48px;
-    max-width: 760px;
-    margin: 0 auto;
-    overflow-y: auto;
-    height: 100vh;
-    height: 100dvh;
-  }
-  #results h2 {
-    margin: 0;
-    font-size: 14px;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .score-big {
-    margin-top: 8px;
-    font-size: clamp(64px, 14vw, 110px);
-    font-weight: 800;
-    letter-spacing: -0.04em;
-    line-height: 1;
-  }
-  .score-big small {
-    font-size: 0.35em;
-    color: var(--muted);
-    letter-spacing: 0;
-    margin-left: 4px;
-  }
-  .pct-line { font-size: clamp(18px, 2.6vw, 24px); font-weight: 700; margin: 6px 0 0; }
-  .pct-line b { color: var(--accent); }
-  .model-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
-
-  .card {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 18px;
-    margin-top: 22px;
-  }
-  .card h3 {
-    margin: 0 0 10px;
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 1.2px;
-    color: var(--muted);
-  }
-  #chart { width: 100%; height: auto; display: block; }
-
-  table.rounds { width: 100%; border-collapse: collapse; font-size: 14px; }
-  table.rounds th, table.rounds td {
-    text-align: left;
-    padding: 9px 6px;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }
-  table.rounds th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
-  table.rounds td.num, table.rounds th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  table.rounds tfoot td { font-weight: 800; border-bottom: none; }
-  .q-small { color: var(--muted); font-size: 12px; margin-top: 2px; }
-
-  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
-  #status { margin-top: 14px; font-size: 14px; color: var(--muted); min-height: 1.2em; }
-  .share-preview {
-    white-space: pre-line;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 14px;
-    background: #F3F3EE;
-    padding: 12px 14px;
-    border-radius: 10px;
-    margin-top: 10px;
-  }
-
-  @media (max-width: 560px) {
-    footer.bottom { padding: 12px 14px; }
-    .btn { padding: 12px 20px; font-size: 15px; }
-    .hint { font-size: 14px; }
-    .qbar { padding: 12px 14px 10px; }
-    table.rounds { font-size: 13px; }
-    table.rounds th, table.rounds td { padding: 7px 4px; }
-    .tag { display: none; }
-    .play-btn { padding: 18px 48px; font-size: 20px; }
-    .howto-title { font-size: 26px; }
-  }
-</style>
-</head>
-<body>
-
-<!-- ===================== COVER ===================== -->
-<div id="cover">
-  <div class="cover-left"><div class="cover-divider"></div></div>
-  <div class="tag t1">Wake up before your alarm?</div>
-  <div class="tag t2">Self-checkout or regular line?</div>
-  <div class="tag t3">Free fries by accident?</div>
-  <div class="tag t4">100 humans vs. 1 gorilla?</div>
-
-  <div class="cover-card">
-    <div class="cover-kicker">Guess the crowd. Draw the line.</div>
-    <h1 class="cover-title">Split<span class="le">le</span></h1>
-    <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
-    <button class="play-btn" id="playBtn">Play</button>
-    <div class="cover-meta">5 questions · 75 points</div>
-  </div>
-</div>
-
-<!-- ===================== HOW TO PLAY ===================== -->
-<div id="howto" class="gone">
-  <div class="howto-card">
-    <div class="howto-kicker">Before you start</div>
-    <h2 class="howto-title">How to play</h2>
-    <ol class="howto-steps">
-      <li><span class="step-num">1</span><span><strong>Pick a side.</strong> Tap the yellow or blue side for your own answer.</span></li>
-      <li><span class="step-num">2</span><span><strong>Draw the line.</strong> Drag it to predict what percentage of players chose each side.</span></li>
-      <li><span class="step-num">3</span><span><strong>Lock it in.</strong> Tap Done to reveal the real split and see your points.</span></li>
-      <li><span class="step-num">4</span><span><strong>Score up to 15 per question.</strong> Get 5 points for predicting the majority side correctly, plus up to 10 points for how close your line is.</span></li>
-    </ol>
-    <div class="howto-foot">
-      <label class="skip-label">
-        <input type="checkbox" id="skipInstructions" />
-        Do not show again
-      </label>
-      <button class="btn" id="howtoNextBtn">Next</button>
-    </div>
-  </div>
-</div>
-
-<!-- ===================== GAME SCREEN ===================== -->
-<div id="game" class="hidden">
-  <header class="top">
-    <div class="brand">Split<span class="le">le</span></div>
-    <div class="progress" id="progress">
-      <span></span><span></span><span></span><span></span><span></span>
-    </div>
-  </header>
-
-  <div class="qbar">
-    <div id="testBanner" class="hidden">Test run · not recorded</div>
-    <div class="qcount" id="qcount">Question 1 of 5</div>
-    <div class="qtext" id="qtext"></div>
-  </div>
-
-  <div id="stage">
-    <div class="panel" id="left" role="button" aria-label="Choice A">
-      <div class="side">
-        <span class="pick-label">Your pick</span>
-        <div class="big" id="leftBig">50%</div>
-        <div class="choice" id="leftChoice"></div>
-      </div>
-    </div>
-
-    <div class="panel" id="right" role="button" aria-label="Choice B">
-      <div class="side">
-        <span class="pick-label">Your pick</span>
-        <div class="big" id="rightBig">50%</div>
-        <div class="choice" id="rightChoice"></div>
-      </div>
-    </div>
-
-    <div id="divider" class="inactive locked">
-      <div class="line"></div>
-      <div class="hit" id="dividerHit" tabindex="0" role="slider"
-           aria-label="Predicted split" aria-valuemin="2" aria-valuemax="98" aria-valuenow="50">
-        <div class="handle">&#8596;</div>
-      </div>
-    </div>
-
-    <div id="realLine">
-      <div class="badge" id="realBadge">Real Split</div>
-    </div>
-  </div>
-
-  <footer class="bottom">
-    <div class="hint" id="hint">Tap a side to make your pick.</div>
-    <button class="btn" id="actionBtn" disabled>Done</button>
-  </footer>
-</div>
-
-<!-- ===================== RESULTS SCREEN ===================== -->
-<div id="results" class="hidden">
-  <h2 id="resultsDate">Results</h2>
-  <div class="score-big"><span id="finalScore">0</span><small>/ 75</small></div>
-  <p class="pct-line" id="pctLine"></p>
-  <div class="model-note" id="resultNote"></div>
-
-  <div class="card">
-    <h3>Player distribution</h3>
-    <svg id="chart" viewBox="0 0 400 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Score distribution"></svg>
-  </div>
-
-  <div class="card">
-    <h3>Round by round</h3>
-    <table class="rounds">
-      <thead>
-        <tr>
-          <th>Round</th>
-          <th>Your pick</th>
-          <th class="num">Your split</th>
-          <th class="num">Real</th>
-          <th class="num">Pts</th>
-        </tr>
-      </thead>
-      <tbody id="roundRows"></tbody>
-      <tfoot>
-        <tr>
-          <td colspan="4">Total</td>
-          <td class="num" id="totalCell">0 / 75</td>
-        </tr>
-      </tfoot>
-    </table>
-  </div>
-
-  <div class="actions">
-    <button class="btn" id="shareBtn">Copy Share Card</button>
-    <button class="btn ghost" id="playAgainBtn">Play Again (Test Mode)</button>
-    <button class="btn debug" id="simBtn">Simulate +25 Playthroughs</button>
-    <button class="btn debug" id="resetBtn">Reset This Device</button>
-  </div>
-  <div class="share-preview hidden" id="sharePreview"></div>
-  <div id="status"></div>
-</div>
-
-<script>
-(() => {
-  "use strict";
-
-  /* ---------- Config ---------- */
-  const POOL_SIZE = 50;
-  const SEED_RECORDS = 100;
-  const SEED_MEAN = 34;
-  const SEED_SD = 9;
-  const MAX_ROUND = 15;     // 5 majority + 10 accuracy
-  const MAX_TOTAL = 75;     // 5 rounds x 15
-  const MAJORITY_PTS = 5;
-  const KDE_BANDWIDTH = 2.5;
-  const STORE_KEY = "splitle-game-v2";
-  const HOWTO_KEY = "splitle-skip-howto";
-
-  const QUESTIONS = [
-    { q: "Wake up 15 minutes before your alarm",
-      A: "Sleep 15 more minutes", B: "Get up now", pctA: 70 },
-    { q: "30 grocery items, regular lines full, 15-item self-checkout open",
-      A: "Stay in regular line", B: "Use self-checkout", pctA: 68 },
-    { q: "Drive-thru cashier accidentally gives you free fries",
-      A: "Keep the fries", B: "Loop around and return them", pctA: 84 },
-    { q: "100 unarmed humans vs. 1 silverback gorilla",
-      A: "100 Humans win", B: "1 Gorilla wins", pctA: 72 },
-    { q: "Take $10M, but an immortal snail follows you forever and kills you on touch",
-      A: "Take the $10M", B: "Decline the money", pctA: 76 }
-  ];
-
-  /* ---------- Helpers ---------- */
-  const $ = id => document.getElementById(id);
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-  const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function gauss() {
-    let u = 0, v = 0;
-    while (!u) u = Math.random();
-    while (!v) v = Math.random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  }
-  function simScore() {
-    return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
-  }
-
-  /* ---------- Preferences ---------- */
-  function howtoSkipped() {
-    try { return localStorage.getItem(HOWTO_KEY) === "1"; } catch (_) { return false; }
-  }
-  function setHowtoSkipped(v) {
-    try {
-      if (v) localStorage.setItem(HOWTO_KEY, "1");
-      else localStorage.removeItem(HOWTO_KEY);
-    } catch (_) {}
-  }
-
-  /* ---------- State (persisted per device) ---------- */
-  function makePool(pctA) {
-    const nA = Math.round(pctA * POOL_SIZE / 100);
-    const pool = [];
-    for (let i = 0; i < POOL_SIZE; i++) pool.push({ choice: i < nA ? "A" : "B", isAI: true });
-    return pool;
-  }
-  function freshState() {
-    return {
-      hasVoted: false,
-      pools: QUESTIONS.map(q => makePool(q.pctA)),
-      records: Array.from({ length: SEED_RECORDS }, () => ({ score: simScore(), sim: true, id: null })),
-      myResult: null
-    };
-  }
-  function loadState() {
-    try {
-      const raw = localStorage.getItem(STORE_KEY);
-      if (raw) {
-        const s = JSON.parse(raw);
-        if (s && Array.isArray(s.pools) && Array.isArray(s.records)) return s;
-      }
-    } catch (_) { /* storage blocked: fall back to memory */ }
-    return freshState();
-  }
-  function saveState() {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
-  }
-  let state = loadState();
-
-  /* ---------- Pools ---------- */
-  function countA(pool) {
-    let n = 0;
-    for (const it of pool) if (it.choice === "A") n++;
-    return n;
-  }
-  function actualPctA(i) {
-    const p = state.pools[i];
-    return Math.round(countA(p) / p.length * 100);
-  }
-  function applyVote(pool, choice) {
-    const aiIdx = [];
-    for (let k = 0; k < pool.length; k++) if (pool[k].isAI) aiIdx.push(k);
-    if (aiIdx.length > 0) {
-      const pick = aiIdx[Math.floor(Math.random() * aiIdx.length)];
-      pool[pick] = { choice, isAI: false };
-    } else {
-      pool.push({ choice, isAI: false });
-    }
-  }
-
-  /* ---------- Scoring ----------
-     Majority: 5 points if your line gives the larger share to the real majority side.
-     Accuracy (only if your line is on the correct side of 50%):
-       0 away = 10, 1-2 = 9, 3-4 = 7, 5-6 = 5, 7-9 = 3, 10 = 1, more = 0.
-     Line on the wrong side of 50% = 0 accuracy.
-  */
-  function accuracyPts(diff) {
-    if (diff === 0) return 10;
-    if (diff <= 2) return 9;
-    if (diff <= 4) return 7;
-    if (diff <= 6) return 5;
-    if (diff <= 9) return 3;
-    if (diff === 10) return 1;
-    return 0;
-  }
-  function scoreRound(guess, actualA) {
-    const actualMaj = actualA > 50 ? "A" : actualA < 50 ? "B" : null;
-    const guessMaj = guess > 50 ? "A" : guess < 50 ? "B" : null;
-    const majority = (actualMaj !== null && guessMaj === actualMaj) ? MAJORITY_PTS : 0;
-    const sameSide = actualMaj === null ? true : guessMaj === actualMaj;
-    const diff = Math.abs(actualA - guess);
-    const accuracy = sameSide ? accuracyPts(diff) : 0;
-    return { majority, accuracy, total: majority + accuracy };
-  }
-
-  /* ---------- Percentile & distribution ---------- */
-  function othersFor(id) {
-    return id ? state.records.filter(r => r.id !== id) : state.records.slice();
-  }
-  function percentileAgainst(score, others) {
-    if (!others.length) return 50;
-    let below = 0, eq = 0;
-    for (const r of others) {
-      if (r.score < score) below++;
-      else if (r.score === score) eq++;
-    }
-    return clamp(Math.round((below + 0.5 * eq) / others.length * 100), 0, 100);
-  }
-  function kdeAt(scores, h, x) {
-    if (!scores.length) return 0;
-    let s = 0;
-    for (const v of scores) s += Math.exp(-0.5 * ((x - v) / h) ** 2);
-    return s / scores.length;
-  }
-
-  /* ---------- Game flow ---------- */
-  let game = null;
-  let dragging = false;
-  let lastData = null;
-  const measureCtx = document.createElement("canvas").getContext("2d");
-
-  const el = {
-    cover: $("cover"), playBtn: $("playBtn"),
-    howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
-    game: $("game"), results: $("results"),
-    progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
-    testBanner: $("testBanner"),
-    stage: $("stage"), left: $("left"), right: $("right"),
-    leftChoice: $("leftChoice"), rightChoice: $("rightChoice"),
-    leftBig: $("leftBig"), rightBig: $("rightBig"),
-    divider: $("divider"), dividerHit: $("dividerHit"),
-    realLine: $("realLine"), realBadge: $("realBadge"),
-    hint: $("hint"), actionBtn: $("actionBtn"),
-    finalScore: $("finalScore"), pctLine: $("pctLine"),
-    resultNote: $("resultNote"),
-    chart: $("chart"), roundRows: $("roundRows"), totalCell: $("totalCell"),
-    resultsDate: $("resultsDate"),
-    shareBtn: $("shareBtn"), playAgainBtn: $("playAgainBtn"),
-    simBtn: $("simBtn"), resetBtn: $("resetBtn"),
-    sharePreview: $("sharePreview"), status: $("status")
-  };
-
-  /* Words hide when they can no longer fit in their panel; percentages always stay. */
-  function wordsFit(panel, choice, big) {
-    const pw = panel.clientWidth;
-    const ph = panel.clientHeight;
-    const cs = getComputedStyle(choice);
-    measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-    let longest = 0;
-    for (const w of choice.textContent.split(/\s+/)) {
-      if (!w) continue;
-      longest = Math.max(longest, measureCtx.measureText(w).width);
-    }
-    const fitsWidth = longest <= pw - 32;
-    const fitsHeight = big.offsetHeight + 14 + choice.scrollHeight + 32 <= ph;
-    return fitsWidth && fitsHeight;
-  }
-  function updateWordVisibility() {
-    const sides = [
-      [el.left, el.leftChoice, el.leftBig],
-      [el.right, el.rightChoice, el.rightBig]
-    ];
-    for (const [panel, choice, big] of sides) {
-      choice.style.visibility = wordsFit(panel, choice, big) ? "visible" : "hidden";
-    }
-  }
-
-  function showCover(show) {
-    el.cover.classList.toggle("gone", !show);
-  }
-
-  function beginAfterInstructions() {
-    el.howto.classList.add("gone");
-    startPlaythrough();
-  }
-
-  function startPlaythrough() {
-    game = {
-      round: 0, rounds: [], choice: null, guess: 50,
-      phase: "pick", test: state.hasVoted, done: false
-    };
-    el.results.classList.add("hidden");
-    el.game.classList.remove("hidden");
-    el.testBanner.classList.toggle("hidden", !game.test);
-    el.status.textContent = "";
-    el.sharePreview.classList.add("hidden");
-    renderRound();
-  }
-
-  function renderProgress() {
-    el.progress.querySelectorAll("span").forEach((s, i) => {
-      s.className = "";
-      if (i < game.round) s.classList.add("done");
-      else if (i === game.round) s.classList.add("now");
-    });
-  }
-
-  function renderRound() {
-    const i = game.round;
-    const q = QUESTIONS[i];
-    el.qcount.textContent = `Question ${i + 1} of 5`;
-    el.qtext.textContent = q.q;
-    el.leftChoice.textContent = q.A;
-    el.rightChoice.textContent = q.B;
-    renderProgress();
-
-    game.choice = null;
-    game.guess = 50;
-    game.phase = "pick";
-
-    el.left.classList.remove("selected");
-    el.right.classList.remove("selected");
-    el.stage.classList.remove("locked-pick");
-
-    el.divider.classList.add("locked", "inactive");
-    el.divider.classList.remove("hidden");
-
-    el.realLine.classList.remove("show");
-    el.realLine.style.transition = "none";
-    el.realLine.style.left = "50%";
-
-    setGuess(50);
-    el.hint.innerHTML = "Tap a side to make your pick.";
-    el.actionBtn.textContent = "Done";
-    el.actionBtn.disabled = true;
-  }
-
-  function pick(side) {
-    if (!game || game.phase === "reveal") return;
-    game.choice = side;
-    game.phase = "drag";
-    el.left.classList.toggle("selected", side === "A");
-    el.right.classList.toggle("selected", side === "B");
-    el.divider.classList.remove("locked", "inactive");
-    el.hint.innerHTML = "<strong>Drag the line</strong> to predict the split.";
-    el.actionBtn.disabled = false;
-  }
-
-  function setGuess(g) {
-    const v = clamp(Math.round(g), 2, 98);
-    game.guess = v;
-    el.left.style.width = v + "%";
-    el.right.style.width = (100 - v) + "%";
-    el.divider.style.left = v + "%";
-    el.leftBig.textContent = v + "%";
-    el.rightBig.textContent = (100 - v) + "%";
-    el.dividerHit.setAttribute("aria-valuenow", String(v));
-    updateWordVisibility();
-  }
-
-  function moveDividerTo(clientX) {
-    const r = el.stage.getBoundingClientRect();
-    setGuess((clientX - r.left) / r.width * 100);
-  }
-
-  function revealLine(actual) {
-    el.realLine.style.transition = "none";
-    el.realLine.style.left = "50%";
-    void el.realLine.offsetWidth;
-    el.realLine.style.transition = "left 1s cubic-bezier(.2,.8,.2,1)";
-    el.realLine.style.left = actual + "%";
-    el.realLine.classList.add("show");
-    el.realBadge.textContent = `Real Split · ${actual}% | ${100 - actual}%`;
-  }
-
-  function finishRound() {
-    const i = game.round;
-    const actual = actualPctA(i);
-    const s = scoreRound(game.guess, actual);
-
-    game.rounds.push({
-      i, choice: game.choice, guess: game.guess, actual,
-      majority: s.majority, accuracy: s.accuracy, total: s.total
-    });
-    game.phase = "reveal";
-
-    el.divider.classList.add("locked");
-    revealLine(actual);
-
-    el.hint.innerHTML =
-      `<strong>+${s.majority}</strong> majority · ` +
-      `<strong>+${s.accuracy}</strong> accuracy = <strong>${s.total} / ${MAX_ROUND}</strong>`;
-
-    el.actionBtn.textContent = i === QUESTIONS.length - 1 ? "Results" : "Next";
-    el.actionBtn.disabled = false;
-  }
-
-  function nextRound() {
-    if (game.round < QUESTIONS.length - 1) {
-      game.round++;
-      renderRound();
-    } else {
-      finishPlaythrough();
-    }
-  }
-
-  function finishPlaythrough() {
-    if (game.done) return;
-    game.done = true;
-
-    const total = game.rounds.reduce((a, r) => a + r.total, 0);
-    const recordIt = !game.test && !state.hasVoted;
-
-    if (!recordIt) {
-      showResults({ rounds: game.rounds, total, id: null, test: true });
-      return;
-    }
-
-    // 1) Human choices update the pools (replace AI items, then stack)
-    game.rounds.forEach(r => applyVote(state.pools[r.i], r.choice));
-
-    // 2) Human score replaces one random simulated record, then stacks
-    const id = uid();
-    const simIdx = [];
-    state.records.forEach((r, k) => { if (r.sim) simIdx.push(k); });
-    const human = { score: total, sim: false, id };
-    if (simIdx.length > 0) {
-      state.records[simIdx[Math.floor(Math.random() * simIdx.length)]] = human;
-    } else {
-      state.records.push(human);
-    }
-
-    // 3) Lock this device
-    state.hasVoted = true;
-    state.myResult = { id, total, rounds: game.rounds, date: new Date().toISOString() };
-    saveState();
-
-    showResults({ ...state.myResult, test: false });
-  }
-
-  /* ---------- Results ---------- */
-  function showResults(data) {
-    lastData = data;
-    el.game.classList.add("hidden");
-    el.results.classList.remove("hidden");
-    el.sharePreview.classList.add("hidden");
-    el.status.textContent = "";
-
-    const d = new Date();
-    el.resultsDate.textContent = "Splitle · " +
-      d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
-
-    el.resultNote.textContent = data.test
-      ? "Test run · not recorded"
-      : "Your result · recorded once for this device";
-
-    el.finalScore.textContent = data.total;
-    el.totalCell.textContent = `${data.total} / ${MAX_TOTAL}`;
-
-    el.roundRows.innerHTML = data.rounds.map(r => {
-      const q = QUESTIONS[r.i];
-      const pickText = r.choice === "A" ? q.A : q.B;
-      return `<tr>
-        <td><strong>R${r.i + 1}</strong><div class="q-small">${escapeHtml(q.q)}</div></td>
-        <td>${escapeHtml(pickText)}</td>
-        <td class="num">${r.guess}% / ${100 - r.guess}%</td>
-        <td class="num">${r.actual}% / ${100 - r.actual}%</td>
-        <td class="num"><strong>${r.total}</strong>
-          <div class="q-small">${r.majority} majority + ${r.accuracy} accuracy</div></td>
-      </tr>`;
-    }).join("");
-
-    renderPercentileAndChart();
-  }
-
-  function renderPercentileAndChart() {
-    if (!lastData) return;
-    const pct = percentileAgainst(lastData.total, othersFor(lastData.id));
-    el.pctLine.innerHTML = `You outscored <b>${pct}%</b> of players`;
-    drawChart(lastData.total);
-  }
-
-  function drawChart(userScore) {
-    const W = 400, H = 190, padX = 14, baseY = H - 34, topY = 34;
-    const xOf = x => padX + (x / MAX_TOTAL) * (W - 2 * padX);
-    const scores = state.records.map(r => r.score);
-
-    const xs = [];
-    for (let x = 0; x <= MAX_TOTAL; x += 0.5) xs.push(x);
-    const dens = xs.map(x => kdeAt(scores, KDE_BANDWIDTH, x));
-    const mx = Math.max(...dens, 1e-9);
-    const yOf = v => baseY - (v / mx) * (baseY - topY);
-
-    const pts = xs.map((x, k) => `${xOf(x).toFixed(1)},${yOf(dens[k]).toFixed(1)}`);
-    const lineD = "M" + pts.join(" L");
-    const areaD = `M${xOf(0).toFixed(1)},${baseY} L${pts.join(" L")} L${xOf(MAX_TOTAL).toFixed(1)},${baseY} Z`;
-
-    const ux = xOf(clamp(userScore, 0, MAX_TOTAL));
-    const uy = yOf(kdeAt(scores, KDE_BANDWIDTH, userScore));
-
-    const ticks = [0, 15, 30, 45, 60, 75].map(t =>
-      `<line x1="${xOf(t)}" x2="${xOf(t)}" y1="${baseY}" y2="${baseY + 4}" stroke="#9CA3AF" />
-       <text x="${xOf(t)}" y="${baseY + 18}" font-size="11" text-anchor="middle" fill="#6B7280">${t}</text>`
-    ).join("");
-
-    el.chart.innerHTML = `
-      <path d="${areaD}" fill="#1D3557" fill-opacity="0.12"></path>
-      <path d="${lineD}" fill="none" stroke="#1D3557" stroke-width="2.5" stroke-linejoin="round"></path>
-      <line x1="${padX}" x2="${W - padX}" y1="${baseY}" y2="${baseY}" stroke="#D1D5DB" />
-      ${ticks}
-      <line x1="${ux}" x2="${ux}" y1="${topY - 10}" y2="${baseY}" stroke="#FF2E63" stroke-width="2" stroke-dasharray="4 3" />
-      <circle cx="${ux}" cy="${uy}" r="6" fill="#FF2E63" stroke="#fff" stroke-width="2" />
-      <text x="${ux}" y="${topY - 14}" font-size="13" font-weight="800" text-anchor="middle" fill="#FF2E63">You: ${userScore}</text>
-    `;
-  }
-
-  /* ---------- Share card (spoiler-free) ---------- */
-  function buildShareText(data) {
-    const emojis = data.rounds.map(r =>
-      r.total >= 12 ? "🟩" : r.total >= 6 ? "🟨" : "🟥"
-    ).join("");
-    const pct = percentileAgainst(data.total, othersFor(data.id));
-    return `Splitle\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 📊`;
-  }
-
-  async function copyText(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (_) {
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      let ok = false;
-      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
-      document.body.removeChild(ta);
-      return ok;
-    }
-  }
-
-  /* ---------- Events ---------- */
-  el.playBtn.addEventListener("click", () => {
-    showCover(false);
-    if (howtoSkipped()) {
-      startPlaythrough();
-    } else {
-      el.skipInstructions.checked = false;
-      el.howto.classList.remove("gone");
-    }
-  });
-
-  el.howtoNextBtn.addEventListener("click", () => {
-    if (el.skipInstructions.checked) setHowtoSkipped(true);
-    beginAfterInstructions();
-  });
-
-  el.left.addEventListener("click", () => pick("A"));
-  el.right.addEventListener("click", () => pick("B"));
-
-  el.dividerHit.addEventListener("pointerdown", e => {
-    if (!game || game.phase !== "drag") return;
-    dragging = true;
-    el.dividerHit.setPointerCapture(e.pointerId);
-    moveDividerTo(e.clientX);
-    e.preventDefault();
-  });
-  el.dividerHit.addEventListener("pointermove", e => {
-    if (dragging) moveDividerTo(e.clientX);
-  });
-  const endDrag = () => { dragging = false; };
-  el.dividerHit.addEventListener("pointerup", endDrag);
-  el.dividerHit.addEventListener("pointercancel", endDrag);
-
-  el.dividerHit.addEventListener("keydown", e => {
-    if (!game || game.phase !== "drag") return;
-    const step = e.shiftKey ? 5 : 1;
-    if (e.key === "ArrowLeft")  { setGuess(game.guess - step); e.preventDefault(); }
-    if (e.key === "ArrowRight") { setGuess(game.guess + step); e.preventDefault(); }
-  });
-
-  window.addEventListener("resize", updateWordVisibility);
-
-  el.actionBtn.addEventListener("click", () => {
-    if (!game) return;
-    if (game.phase === "drag") finishRound();
-    else if (game.phase === "reveal") nextRound();
-  });
-
-  el.shareBtn.addEventListener("click", async () => {
-    if (!lastData) return;
-    const text = buildShareText(lastData);
-    el.sharePreview.textContent = text;
-    el.sharePreview.classList.remove("hidden");
-    const ok = await copyText(text);
-    el.shareBtn.textContent = ok ? "Copied!" : "Copy failed — select the text above";
-    setTimeout(() => { el.shareBtn.textContent = "Copy Share Card"; }, 1800);
-  });
-
-  el.playAgainBtn.addEventListener("click", startPlaythrough);
-
-  el.simBtn.addEventListener("click", () => {
-    // Simulated records only feed the distribution. They never touch the pools.
-    for (let k = 0; k < 25; k++) {
-      state.records.push({ score: simScore(), sim: true, id: null });
-    }
-    saveState();
-    el.status.textContent = `Added 25 simulated playthroughs. Total recorded: ${state.records.length}.`;
-    renderPercentileAndChart();
-  });
-
-  el.resetBtn.addEventListener("click", () => {
-    state = freshState();
-    saveState();
-    setHowtoSkipped(false);
-    lastData = null;
-    el.results.classList.add("hidden");
-    el.game.classList.add("hidden");
-    el.howto.classList.add("gone");
-    showCover(true);
-  });
-})();
-</script>
-</body>
-</html>
+    pointer-events:
