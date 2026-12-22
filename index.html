@@ -175,11 +175,10 @@
     letter-spacing: 4px;
     text-transform: uppercase;
     cursor: pointer;
-    transition: transform 0.15s, opacity 0.2s;
+    transition: transform 0.15s;
     box-shadow: 0 6px 0 var(--red-deep);
   }
-  .play-btn:disabled { opacity: 0.5; cursor: wait; }
-  .play-btn:hover:not(:disabled) { transform: scale(1.05); }
+  .play-btn:hover { transform: scale(1.05); }
   .play-btn::before, .play-btn::after {
     content: "";
     position: absolute;
@@ -218,12 +217,6 @@
     letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--muted);
-  }
-  .cover-note {
-    margin-top: 10px;
-    font-size: 13px;
-    color: var(--red);
-    font-weight: 700;
   }
 
   /* ---------- How to play ---------- */
@@ -678,11 +671,10 @@
     <div class="cover-kicker">Guess the crowd. Draw the line.</div>
     <h1 class="cover-title">Split<span class="le">le</span></h1>
     <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
-    <button class="play-btn" id="playBtn" disabled>Play</button>
+    <button class="play-btn" id="playBtn">Play</button>
     <div class="cover-stats">
-      <div class="chip">🔥 Streak <b id="coverStreak">…</b></div>
+      <div class="chip">🔥 Streak <b id="coverStreak">0</b></div>
     </div>
-    <div class="cover-note hidden" id="coverNote"></div>
     <div class="cover-meta">5 questions · 75 points · new every day</div>
   </div>
 </div>
@@ -765,7 +757,6 @@
   <div class="score-big"><span id="finalScore">0</span><small>/ 75</small></div>
   <p class="pct-line" id="pctLine"></p>
   <div class="model-note" id="resultNote"></div>
-  <div class="model-note" id="modelNote"></div>
 
   <div class="stats">
     <div class="stat">
@@ -804,8 +795,8 @@
   <div class="actions">
     <button class="btn" id="shareBtn">Copy Share Card</button>
     <button class="btn ghost" id="playAgainBtn">Play Again (Test Mode)</button>
-    <button class="btn debug" id="simBtn">Simulate +25 Players</button>
-    <button class="btn debug" id="resetBtn">Reset This Device</button>
+    <button class="btn debug" id="simBtn">Simulate +25 Plays</button>
+    <button class="btn debug" id="resetBtn">Reset Today</button>
   </div>
   <div class="share-preview hidden" id="sharePreview"></div>
   <div id="status"></div>
@@ -814,11 +805,6 @@
 <script>
 (() => {
   "use strict";
-
-  /* ---------- Supabase ---------- */
-  const SUPABASE_URL = "https://gnqnoihoqhpfcamyosfh.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_lugVfNMO2J0xQarZOm24KA_ggzeadU6";
-  const PLAYS_URL = SUPABASE_URL + "/rest/v1/plays";
 
   /* =====================================================================
      DAILY PUZZLE BANK
@@ -860,35 +846,24 @@
   ];
 
   /* ---------- Config ---------- */
-  const POOL_SIZE = 50;
-  const SEED_MEAN = 34;
+  const POOL_SIZE = 50;        // virtual answers per question
+  const SEED_MEAN = 34;        // normal model used until enough local results exist
   const SEED_SD = 9;
-  const SWITCH_AT = 50;
+  const SWITCH_AT = 50;        // results needed before using saved scores
   const MAJORITY_PTS = 5;
   const MAX_ROUND = 15;
   const MAX_TOTAL = 75;
   const KDE_BANDWIDTH = 2.5;
-  const BID_KEY = "splitle-browser-id";
+  const STORE_PREFIX = "splitle-local-";
+  const STREAK_KEY = "splitle-streak-v1";
   const HOWTO_KEY = "splitle-skip-howto";
 
   /* ---------- Helpers ---------- */
   const $ = id => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
   const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function newId() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return "b-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-  }
-  function getBrowserId() {
-    try {
-      let id = localStorage.getItem(BID_KEY);
-      if (!id) { id = newId(); localStorage.setItem(BID_KEY, id); }
-      return id;
-    } catch (_) { return newId(); }
-  }
-  let BID = getBrowserId();
 
   function gauss() {
     let u = 0, v = 0;
@@ -898,20 +873,6 @@
   }
   function simScore() {
     return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
-  }
-
-  function hashStr(s) {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
-    return h >>> 0;
-  }
-  function mulberry32(a) {
-    return function () {
-      a |= 0; a = a + 0x6D2B79F5 | 0;
-      let t = Math.imul(a ^ a >>> 15, 1 | a);
-      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
   }
 
   /* ---------- Dates & puzzle selection ---------- */
@@ -952,73 +913,64 @@
     } catch (_) {}
   }
 
-  /* ---------- Server ---------- */
-  async function api(url, opts = {}) {
-    const headers = Object.assign({ apikey: SUPABASE_KEY }, opts.headers || {});
-    const res = await fetch(url, Object.assign({}, opts, { headers }));
-    if (!res.ok) {
-      const err = new Error(`${res.status}: ${await res.text()}`);
-      err.status = res.status;
-      throw err;
-    }
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
+  /* ---------- Streak (this browser, counts recorded plays only) ---------- */
+  function loadStreak() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STREAK_KEY));
+      if (s && typeof s.count === "number" && typeof s.last === "string") return s;
+    } catch (_) {}
+    return { count: 0, last: null };
+  }
+  function saveStreak(s) {
+    try { localStorage.setItem(STREAK_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+  // Shown streak stays alive if the player played today or yesterday.
+  function currentStreak() {
+    const s = loadStreak();
+    if (!s.last) return 0;
+    const t = todayKey();
+    return (s.last === t || s.last === shiftKey(t, -1)) ? s.count : 0;
+  }
+  // Called once when a recorded play finishes.
+  function recordStreakPlay() {
+    const t = todayKey();
+    const s = loadStreak();
+    if (s.last === t) return s.count;
+    const count = s.last === shiftKey(t, -1) ? s.count + 1 : 1;
+    saveStreak({ count, last: t });
+    return count;
   }
 
-  async function fetchDayRows() {
-    return api(`${PLAYS_URL}?day=eq.${DAY_KEY}&select=id,browser_id,score,rounds,is_sim&order=id.asc`);
+  /* ---------- State (per day, per browser) ---------- */
+  function makePool(pctA) {
+    const nA = Math.round(pctA * POOL_SIZE / 100);
+    const pool = [];
+    for (let i = 0; i < POOL_SIZE; i++) pool.push({ choice: i < nA ? "A" : "B", isAI: true });
+    return pool;
   }
-
-  // Streak = consecutive days this browser has a saved play, ending today or yesterday.
-  async function fetchStreak() {
-    const rows = await api(
-      `${PLAYS_URL}?browser_id=eq.${encodeURIComponent(BID)}&is_sim=eq.false&select=day`
-    );
-    const days = new Set(rows.map(r => r.day));
-    let cur = days.has(DAY_KEY) ? DAY_KEY : shiftKey(DAY_KEY, -1);
-    let n = 0;
-    while (days.has(cur)) { n++; cur = shiftKey(cur, -1); }
-    return n;
+  function freshState() {
+    return {
+      hasVoted: false,
+      pools: QUESTIONS.map(q => makePool(q.pctA)),
+      records: [],        // { score, id, sim }
+      myResult: null
+    };
   }
-
-  /* ---------- Shared state ---------- */
-  let dayRows = [];
-  let pools = [];
-  let myRow = null;
-  let streakCount = 0;
-
-  // Rebuild pools the same way in every browser: seed items get replaced in
-  // play order using a PRNG seeded from the day and question, so every
-  // browser gets identical percentages.
-  function buildPools(rows) {
-    const human = rows.filter(r => !r.is_sim);
-    return QUESTIONS.map((q, i) => {
-      const nA = Math.round(q.pctA * POOL_SIZE / 100);
-      const pool = [];
-      for (let k = 0; k < POOL_SIZE; k++) pool.push({ choice: k < nA ? "A" : "B", isAI: true });
-      const rand = mulberry32(hashStr(DAY_KEY + ":" + i));
-      for (const row of human) {
-        const choice = row.rounds && row.rounds[i] ? row.rounds[i].choice : null;
-        if (!choice) continue;
-        const aiIdx = [];
-        for (let k = 0; k < pool.length; k++) if (pool[k].isAI) aiIdx.push(k);
-        if (aiIdx.length > 0) {
-          pool[aiIdx[Math.floor(rand() * aiIdx.length)]] = { choice, isAI: false };
-        } else {
-          pool.push({ choice, isAI: false });
-        }
+  function storageKey() { return STORE_PREFIX + DAY_KEY; }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(storageKey());
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && Array.isArray(s.pools) && s.pools.length === ROUNDS && Array.isArray(s.records)) return s;
       }
-      return pool;
-    });
+    } catch (_) {}
+    return freshState();
   }
-
-  async function refreshDay() {
-    dayRows = await fetchDayRows();
-    pools = buildPools(dayRows);
-    myRow = dayRows.find(r => r.browser_id === BID && !r.is_sim) || null;
+  function saveState() {
+    try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) {}
   }
-
-  function totalCount() { return dayRows.length; }
+  let state = loadState();
 
   /* ---------- Pools ---------- */
   function countA(pool) {
@@ -1027,8 +979,18 @@
     return n;
   }
   function actualPctA(i) {
-    const p = pools[i];
+    const p = state.pools[i];
     return Math.round(countA(p) / p.length * 100);
+  }
+  function applyVote(pool, choice) {
+    const aiIdx = [];
+    for (let k = 0; k < pool.length; k++) if (pool[k].isAI) aiIdx.push(k);
+    if (aiIdx.length > 0) {
+      const pick = aiIdx[Math.floor(Math.random() * aiIdx.length)];
+      pool[pick] = { choice, isAI: false };
+    } else {
+      pool.push({ choice, isAI: false });
+    }
   }
 
   /* ---------- Scoring ----------
@@ -1056,8 +1018,8 @@
   }
 
   /* ---------- Percentile model ----------
-     Before SWITCH_AT results: normal model (mean 34, SD 9).
-     From SWITCH_AT onward: percentile and chart come from saved scores.
+     Before SWITCH_AT saved results: normal model (mean 34, SD 9).
+     After that: percentile and chart come from saved scores in this browser.
   */
   function erf(x) {
     const s = x < 0 ? -1 : 1;
@@ -1069,13 +1031,13 @@
   }
   const normCdf = z => 0.5 * (1 + erf(z / Math.SQRT2));
   const normPdf = x => Math.exp(-0.5 * ((x - SEED_MEAN) / SEED_SD) ** 2) / (SEED_SD * Math.sqrt(2 * Math.PI));
-  function usingModel() { return totalCount() < SWITCH_AT; }
+  function usingModel() { return state.records.length < SWITCH_AT; }
 
-  function percentileFor(score, selfBid) {
+  function percentileFor(score, selfId) {
     if (usingModel()) {
       return clamp(Math.round(normCdf((score - SEED_MEAN) / SEED_SD) * 100), 0, 100);
     }
-    const others = dayRows.filter(r => r.browser_id !== selfBid);
+    const others = state.records.filter(r => !(selfId && r.id === selfId));
     if (!others.length) return 50;
     let below = 0, eq = 0;
     for (const r of others) {
@@ -1099,7 +1061,7 @@
 
   const el = {
     cover: $("cover"), playBtn: $("playBtn"),
-    coverStreak: $("coverStreak"), coverNote: $("coverNote"),
+    coverStreak: $("coverStreak"),
     howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
     game: $("game"), results: $("results"),
     progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
@@ -1111,7 +1073,7 @@
     realLine: $("realLine"), realBadge: $("realBadge"),
     hint: $("hint"), actionBtn: $("actionBtn"),
     finalScore: $("finalScore"), pctLine: $("pctLine"),
-    resultNote: $("resultNote"), modelNote: $("modelNote"),
+    resultNote: $("resultNote"),
     streakNum: $("streakNum"),
     chart: $("chart"), roundRows: $("roundRows"), totalCell: $("totalCell"),
     resultsDate: $("resultsDate"),
@@ -1121,7 +1083,7 @@
   };
 
   function renderCoverStats() {
-    el.coverStreak.textContent = streakCount;
+    el.coverStreak.textContent = currentStreak();
   }
 
   /* Words hide when they can no longer fit in their panel; percentages always stay. */
@@ -1162,7 +1124,7 @@
   function startPlaythrough() {
     game = {
       round: 0, rounds: [], choice: null, guess: 50,
-      phase: "pick", test: !!myRow, done: false
+      phase: "pick", test: state.hasVoted, done: false
     };
     el.results.classList.add("hidden");
     el.game.classList.remove("hidden");
@@ -1279,7 +1241,7 @@
     }
   }
 
-  async function finishPlaythrough() {
+  function finishPlaythrough() {
     if (game.done) return;
     game.done = true;
 
@@ -1290,37 +1252,21 @@
       return;
     }
 
-    el.actionBtn.disabled = true;
-    el.hint.textContent = "Saving your result…";
+    // 1) Real choices update the percentages (replace placeholders, then stack)
+    game.rounds.forEach(r => applyVote(state.pools[r.i], r.choice));
 
-    try {
-      await api(PLAYS_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify({
-          day: DAY_KEY,
-          browser_id: BID,
-          score: total,
-          rounds: game.rounds,
-          is_sim: false
-        })
-      });
-      await refreshDay();
-      streakCount = await fetchStreak().catch(() => streakCount);
-      showResults({ rounds: game.rounds, total, test: false });
-    } catch (e) {
-      if (e.status === 409) {
-        await refreshDay().catch(() => {});
-        const saved = myRow || { rounds: game.rounds, score: total };
-        showResults({ rounds: saved.rounds, total: saved.score, test: false,
-          note: "This browser already played today." });
-      } else {
-        console.error("Splitle save error:", e);
-        game.done = false;
-        el.actionBtn.disabled = false;
-        el.hint.innerHTML = "Couldn't save your result. Check your connection, then tap Results to try again.";
-      }
-    }
+    // 2) Score goes into this browser's distribution
+    const id = uid();
+    state.records.push({ score: total, id, sim: false });
+
+    // 3) Advance the streak once per day and lock this browser for today
+    recordStreakPlay();
+    state.hasVoted = true;
+    state.myResult = { id, total, rounds: game.rounds, date: new Date().toISOString() };
+    saveState();
+
+    el.streakNum.textContent = currentStreak();
+    showResults({ ...state.myResult, test: false });
   }
 
   /* ---------- Results ---------- */
@@ -1338,7 +1284,7 @@
 
     el.resultNote.textContent = data.test
       ? "Test run · not recorded"
-      : (data.note || "Your result · saved to today's shared board");
+      : "Your result · saved in this browser";
 
     el.finalScore.textContent = data.total;
     el.totalCell.textContent = `${data.total} / ${MAX_TOTAL}`;
@@ -1357,29 +1303,21 @@
       </tr>`;
     }).join("");
 
-    el.streakNum.textContent = streakCount;
+    el.streakNum.textContent = currentStreak();
     renderPercentileAndChart();
   }
 
   function renderPercentileAndChart() {
     if (!lastData) return;
-    const pct = percentileFor(lastData.total, BID);
+    const pct = percentileFor(lastData.total, lastData.id);
     el.pctLine.innerHTML = `You outscored <b>${pct}%</b> of players`;
-
-    if (usingModel()) {
-      el.modelNote.textContent =
-        `Estimate from our model · ${totalCount()} of ${SWITCH_AT} results today. ` +
-        `Switches to real results at ${SWITCH_AT}.`;
-    } else {
-      el.modelNote.textContent = `Based on ${totalCount()} results today.`;
-    }
     drawChart(lastData.total);
   }
 
   function drawChart(userScore) {
     const W = 400, H = 190, padX = 14, baseY = H - 34, topY = 34;
     const xOf = x => padX + (x / MAX_TOTAL) * (W - 2 * padX);
-    const scores = dayRows.map(r => r.score);
+    const scores = state.records.map(r => r.score);
     const model = usingModel();
 
     const density = x => model ? normPdf(x) : kdeAt(scores, KDE_BANDWIDTH, x);
@@ -1419,8 +1357,9 @@
     const emojis = data.rounds.map(r =>
       r.total >= 12 ? "🎄" : r.total >= 6 ? "🎁" : "❄️"
     ).join("");
-    const pct = percentileFor(data.total, BID);
-    const streakLine = streakCount > 0 ? `\n🔥 ${streakCount}-day streak` : "";
+    const pct = percentileFor(data.total, data.id);
+    const streak = currentStreak();
+    const streakLine = streak > 0 ? `\n🔥 ${streak}-day streak` : "";
     return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅${streakLine}`;
   }
 
@@ -1502,44 +1441,26 @@
 
   el.playAgainBtn.addEventListener("click", startPlaythrough);
 
-  el.simBtn.addEventListener("click", async () => {
-    // Simulated rows go to the shared table flagged is_sim. They count toward
-    // the switch point and the distribution, but not the percentages.
-    const rows = Array.from({ length: 25 }, () => ({
-      day: DAY_KEY,
-      browser_id: "sim-" + newId(),
-      score: simScore(),
-      rounds: [],
-      is_sim: true
-    }));
-    el.simBtn.disabled = true;
-    try {
-      await api(PLAYS_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
-        body: JSON.stringify(rows)
-      });
-      await refreshDay();
-      el.status.textContent = `Added 25 simulated results. Total results: ${totalCount()}.`;
-      if (lastData) renderPercentileAndChart();
-    } catch (e) {
-      console.error("Splitle sim error:", e);
-      el.status.textContent = "Couldn't add simulated results. Check the connection.";
+  el.simBtn.addEventListener("click", () => {
+    // Simulated scores feed the distribution and the switch point only.
+    // They never change the percentages.
+    for (let k = 0; k < 25; k++) {
+      state.records.push({ score: simScore(), id: null, sim: true });
     }
-    el.simBtn.disabled = false;
+    saveState();
+    el.status.textContent = `Added 25 simulated results. Total in this browser: ${state.records.length}.`;
+    if (lastData) renderPercentileAndChart();
   });
 
-  el.resetBtn.addEventListener("click", async () => {
-    // Gives this browser a fresh identity so it can play again as a new player.
-    // The previous saved play stays on the server; remove it in the Supabase table editor if needed.
-    BID = newId();
-    try { localStorage.setItem(BID_KEY, BID); } catch (_) {}
+  el.resetBtn.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(storageKey());
+      localStorage.removeItem(STREAK_KEY);
+    } catch (_) {}
+    state = freshState();
+    saveState();
     setHowtoSkipped(false);
     lastData = null;
-    try {
-      await refreshDay();
-      streakCount = await fetchStreak();
-    } catch (_) {}
     el.results.classList.add("hidden");
     el.game.classList.add("hidden");
     el.howto.classList.add("gone");
@@ -1547,30 +1468,11 @@
   });
 
   /* ---------- Boot ---------- */
-  async function boot() {
-    try {
-      await refreshDay();
-      streakCount = await fetchStreak();
-    } catch (e) {
-      console.error("Splitle server error:", e);
-      el.coverNote.textContent =
-        "Couldn't reach the shared board: " + String(e.message || e).slice(0, 160);
-      el.coverNote.classList.remove("hidden");
-    }
-    el.playBtn.disabled = false;
-    renderCoverStats();
-
-    if (myRow) {
-      showCover(false);
-      showResults({
-        rounds: myRow.rounds,
-        total: myRow.score,
-        test: false,
-        note: "This browser already played today."
-      });
-    }
+  renderCoverStats();
+  if (state.hasVoted && state.myResult) {
+    showCover(false);
+    showResults({ ...state.myResult, test: false });
   }
-  boot();
 })();
 </script>
 </body>
