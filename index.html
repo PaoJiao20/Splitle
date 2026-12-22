@@ -72,17 +72,19 @@
   .tag {
     position: absolute;
     font-weight: 800;
-    font-size: clamp(16px, 2.4vw, 28px);
+    font-size: clamp(14px, 2vw, 22px);
     padding: 6px 12px;
     border-radius: 10px;
     opacity: 0.85;
     animation: floaty 6s ease-in-out infinite;
     pointer-events: none;
+    max-width: 260px;
+    line-height: 1.2;
   }
-  .tag.t1 { top: 14%; left: 8%;  background: var(--ink); color: var(--left); animation-delay: 0s; }
-  .tag.t2 { top: 70%; left: 14%; background: #fff; color: var(--ink); animation-delay: -2s; }
-  .tag.t3 { top: 18%; right: 8%; background: var(--accent); color: #fff; animation-delay: -4s; }
-  .tag.t4 { top: 72%; right: 12%; background: var(--left); color: var(--ink); animation-delay: -1s; }
+  .tag.t1 { top: 12%; left: 6%;  background: var(--ink); color: var(--left); animation-delay: 0s; }
+  .tag.t2 { top: 72%; left: 12%; background: #fff; color: var(--ink); animation-delay: -2s; }
+  .tag.t3 { top: 16%; right: 6%; background: var(--accent); color: #fff; animation-delay: -4s; }
+  .tag.t4 { top: 74%; right: 10%; background: var(--left); color: var(--ink); animation-delay: -1s; }
   @keyframes floaty {
     0%, 100% { transform: translateY(0) rotate(-2deg); }
     50%      { transform: translateY(-14px) rotate(2deg); }
@@ -163,6 +165,90 @@
     letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--muted);
+  }
+
+  /* ---------- How to play ---------- */
+  #howto {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--paper);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  #howto.gone { display: none; }
+  .howto-card {
+    width: min(92vw, 520px);
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    padding: 30px 26px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+  }
+  .howto-kicker {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .howto-title {
+    margin: 6px 0 16px;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+  }
+  .howto-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .howto-steps li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 12px;
+    align-items: start;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .step-num {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 15px;
+  }
+  .howto-steps strong { color: var(--ink); }
+  .howto-foot {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .skip-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .skip-label input {
+    width: 18px; height: 18px;
+    accent-color: var(--ink);
+    cursor: pointer;
+    margin: 0;
   }
 
   /* ---------- Game screen ---------- */
@@ -459,6 +545,7 @@
     table.rounds th, table.rounds td { padding: 7px 4px; }
     .tag { display: none; }
     .play-btn { padding: 18px 48px; font-size: 20px; }
+    .howto-title { font-size: 26px; }
   }
 </style>
 </head>
@@ -467,17 +554,38 @@
 <!-- ===================== COVER ===================== -->
 <div id="cover">
   <div class="cover-left"><div class="cover-divider"></div></div>
-  <div class="tag t1">70% pick sleep</div>
-  <div class="tag t2">32% self-checkout</div>
-  <div class="tag t3">84% keep the fries</div>
-  <div class="tag t4">1 gorilla?</div>
+  <div class="tag t1">Wake up before your alarm?</div>
+  <div class="tag t2">Self-checkout or regular line?</div>
+  <div class="tag t3">Free fries by accident?</div>
+  <div class="tag t4">100 humans vs. 1 gorilla?</div>
 
   <div class="cover-card">
     <div class="cover-kicker">Guess the crowd. Draw the line.</div>
     <h1 class="cover-title">Split<span class="le">le</span></h1>
     <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
     <button class="play-btn" id="playBtn">Play</button>
-    <div class="cover-meta">5 questions · 55 points</div>
+    <div class="cover-meta">5 questions · 75 points</div>
+  </div>
+</div>
+
+<!-- ===================== HOW TO PLAY ===================== -->
+<div id="howto" class="gone">
+  <div class="howto-card">
+    <div class="howto-kicker">Before you start</div>
+    <h2 class="howto-title">How to play</h2>
+    <ol class="howto-steps">
+      <li><span class="step-num">1</span><span><strong>Pick a side.</strong> Tap the yellow or blue side for your own answer.</span></li>
+      <li><span class="step-num">2</span><span><strong>Draw the line.</strong> Drag it to predict what percentage of players chose each side.</span></li>
+      <li><span class="step-num">3</span><span><strong>Lock it in.</strong> Tap Done to reveal the real split and see your points.</span></li>
+      <li><span class="step-num">4</span><span><strong>Score up to 15 per question.</strong> Get 5 points for predicting the majority side correctly, plus up to 10 points for how close your line is.</span></li>
+    </ol>
+    <div class="howto-foot">
+      <label class="skip-label">
+        <input type="checkbox" id="skipInstructions" />
+        Do not show again
+      </label>
+      <button class="btn" id="howtoNextBtn">Next</button>
+    </div>
   </div>
 </div>
 
@@ -535,7 +643,7 @@
 <!-- ===================== RESULTS SCREEN ===================== -->
 <div id="results" class="hidden">
   <h2 id="resultsDate">Results</h2>
-  <div class="score-big"><span id="finalScore">0</span><small>/ 55</small></div>
+  <div class="score-big"><span id="finalScore">0</span><small>/ 75</small></div>
   <p class="pct-line" id="pctLine"></p>
   <div class="model-note" id="resultNote"></div>
 
@@ -560,7 +668,7 @@
       <tfoot>
         <tr>
           <td colspan="4">Total</td>
-          <td class="num" id="totalCell">0 / 55</td>
+          <td class="num" id="totalCell">0 / 75</td>
         </tr>
       </tfoot>
     </table>
@@ -585,10 +693,12 @@
   const SEED_RECORDS = 100;
   const SEED_MEAN = 34;
   const SEED_SD = 9;
-  const MAX_ROUND = 11;
-  const MAX_TOTAL = 55;
+  const MAX_ROUND = 15;     // 5 majority + 10 accuracy
+  const MAX_TOTAL = 75;     // 5 rounds x 15
+  const MAJORITY_PTS = 5;
   const KDE_BANDWIDTH = 2.5;
   const STORE_KEY = "splitle-game-v2";
+  const HOWTO_KEY = "splitle-skip-howto";
 
   const QUESTIONS = [
     { q: "Wake up 15 minutes before your alarm",
@@ -618,6 +728,17 @@
   }
   function simScore() {
     return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
+  }
+
+  /* ---------- Preferences ---------- */
+  function howtoSkipped() {
+    try { return localStorage.getItem(HOWTO_KEY) === "1"; } catch (_) { return false; }
+  }
+  function setHowtoSkipped(v) {
+    try {
+      if (v) localStorage.setItem(HOWTO_KEY, "1");
+      else localStorage.removeItem(HOWTO_KEY);
+    } catch (_) {}
   }
 
   /* ---------- State (persisted per device) ---------- */
@@ -672,8 +793,7 @@
   }
 
   /* ---------- Scoring ----------
-     Majority point: the side your partition gives the larger share must match
-     the real majority side. Your personal pick does not affect scoring.
+     Majority: 5 points if your line gives the larger share to the real majority side.
      Accuracy (only if your line is on the correct side of 50%):
        0 away = 10, 1-2 = 9, 3-4 = 7, 5-6 = 5, 7-9 = 3, 10 = 1, more = 0.
      Line on the wrong side of 50% = 0 accuracy.
@@ -690,7 +810,7 @@
   function scoreRound(guess, actualA) {
     const actualMaj = actualA > 50 ? "A" : actualA < 50 ? "B" : null;
     const guessMaj = guess > 50 ? "A" : guess < 50 ? "B" : null;
-    const majority = (actualMaj !== null && guessMaj === actualMaj) ? 1 : 0;
+    const majority = (actualMaj !== null && guessMaj === actualMaj) ? MAJORITY_PTS : 0;
     const sameSide = actualMaj === null ? true : guessMaj === actualMaj;
     const diff = Math.abs(actualA - guess);
     const accuracy = sameSide ? accuracyPts(diff) : 0;
@@ -725,6 +845,7 @@
 
   const el = {
     cover: $("cover"), playBtn: $("playBtn"),
+    howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
     game: $("game"), results: $("results"),
     progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
     testBanner: $("testBanner"),
@@ -770,6 +891,11 @@
 
   function showCover(show) {
     el.cover.classList.toggle("gone", !show);
+  }
+
+  function beginAfterInstructions() {
+    el.howto.classList.add("gone");
+    startPlaythrough();
   }
 
   function startPlaythrough() {
@@ -986,7 +1112,7 @@
     const ux = xOf(clamp(userScore, 0, MAX_TOTAL));
     const uy = yOf(kdeAt(scores, KDE_BANDWIDTH, userScore));
 
-    const ticks = [0, 11, 22, 33, 44, 55].map(t =>
+    const ticks = [0, 15, 30, 45, 60, 75].map(t =>
       `<line x1="${xOf(t)}" x2="${xOf(t)}" y1="${baseY}" y2="${baseY + 4}" stroke="#9CA3AF" />
        <text x="${xOf(t)}" y="${baseY + 18}" font-size="11" text-anchor="middle" fill="#6B7280">${t}</text>`
     ).join("");
@@ -1005,7 +1131,7 @@
   /* ---------- Share card (spoiler-free) ---------- */
   function buildShareText(data) {
     const emojis = data.rounds.map(r =>
-      r.total >= 9 ? "🟩" : r.total >= 4 ? "🟨" : "🟥"
+      r.total >= 12 ? "🟩" : r.total >= 6 ? "🟨" : "🟥"
     ).join("");
     const pct = percentileAgainst(data.total, othersFor(data.id));
     return `Splitle\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 📊`;
@@ -1032,7 +1158,17 @@
   /* ---------- Events ---------- */
   el.playBtn.addEventListener("click", () => {
     showCover(false);
-    startPlaythrough();
+    if (howtoSkipped()) {
+      startPlaythrough();
+    } else {
+      el.skipInstructions.checked = false;
+      el.howto.classList.remove("gone");
+    }
+  });
+
+  el.howtoNextBtn.addEventListener("click", () => {
+    if (el.skipInstructions.checked) setHowtoSkipped(true);
+    beginAfterInstructions();
   });
 
   el.left.addEventListener("click", () => pick("A"));
@@ -1092,9 +1228,11 @@
   el.resetBtn.addEventListener("click", () => {
     state = freshState();
     saveState();
+    setHowtoSkipped(false);
     lastData = null;
     el.results.classList.add("hidden");
     el.game.classList.add("hidden");
+    el.howto.classList.add("gone");
     showCover(true);
   });
 })();
