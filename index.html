@@ -186,4 +186,1215 @@
     border-radius: 999px;
     border: 3px solid var(--gold);
     animation: ping 2s ease-out infinite;
-    pointer-events:
+    pointer-events: none;
+  }
+  .play-btn::after { animation-delay: 1s; }
+  @keyframes ping {
+    0%   { transform: scale(1);   opacity: 0.9; }
+    100% { transform: scale(1.12); opacity: 0; }
+  }
+  .cover-meta {
+    margin-top: 22px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- How to play ---------- */
+  #howto {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: var(--green-deep);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow-y: auto;
+  }
+  #howto.gone { display: none; }
+  .howto-card {
+    width: min(92vw, 520px);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 12px solid var(--red);
+    border-radius: 24px;
+    padding: 30px 26px 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+  }
+  .howto-kicker {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--green);
+  }
+  .howto-title {
+    margin: 6px 0 16px;
+    font-size: 32px;
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    color: var(--green-deep);
+  }
+  .howto-steps {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 14px;
+  }
+  .howto-steps li {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 12px;
+    align-items: start;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .step-num {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--red);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 15px;
+  }
+  .howto-steps strong { color: var(--ink); }
+  .howto-foot {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .skip-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+  }
+  .skip-label input {
+    width: 18px; height: 18px;
+    accent-color: var(--green);
+    cursor: pointer;
+    margin: 0;
+  }
+
+  /* ---------- Game screen ---------- */
+  #game {
+    height: 100vh;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--snow);
+  }
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 2px solid var(--line);
+    background: var(--green);
+  }
+  .brand {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+  .brand::before { content: "🎄 "; }
+  .brand .le { color: var(--gold); }
+  .progress { display: flex; gap: 6px; }
+  .progress span { width: 26px; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.35); }
+  .progress span.done { background: #fff; }
+  .progress span.now { background: var(--gold); }
+
+  .qbar { padding: 14px 18px 12px; text-align: center; }
+  .qcount {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--red);
+    font-weight: 800;
+  }
+  .qtext {
+    font-size: clamp(18px, 2.6vw, 26px);
+    font-weight: 800;
+    line-height: 1.2;
+    margin-top: 4px;
+  }
+  #testBanner {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: var(--gold);
+    color: var(--ink);
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  #stage {
+    position: relative;
+    flex: 1;
+    min-height: 340px;
+    display: flex;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .panel {
+    position: relative;
+    height: 100%;
+    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    transition: background 0.2s ease;
+  }
+  #left  { background: var(--red);   color: #fff; width: 50%; cursor: pointer; }
+  #right { background: var(--green); color: #fff; width: 50%; cursor: pointer; }
+  #stage.locked-pick #left, #stage.locked-pick #right { cursor: default; }
+  #left.selected, #right.selected { box-shadow: inset 0 0 0 6px #111; }
+
+  .side {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    pointer-events: none;
+  }
+  .pick-label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .panel.selected .pick-label { opacity: 1; }
+  .big {
+    font-size: clamp(28px, 4.5vw, 56px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  .choice {
+    margin-top: 14px;
+    font-size: clamp(22px, 3.6vw, 44px);
+    font-weight: 800;
+    line-height: 1.1;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  #divider {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%;
+    width: 0;
+    z-index: 4;
+  }
+  #divider .line {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -2px;
+    width: 4px;
+    background: var(--gold);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.3);
+  }
+  #divider .hit {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: -24px;
+    width: 48px;
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  #divider .handle {
+    position: absolute;
+    top: 50%; left: 0;
+    transform: translate(-50%, -50%);
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--gold);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    transition: opacity 0.2s, background 0.2s;
+  }
+  #divider.locked .hit { cursor: default; }
+  #divider.locked .handle { background: #d9d9d9; }
+  #divider.inactive .handle { opacity: 0.35; }
+  #divider .hit:focus { outline: none; }
+  #divider:focus-within .handle { box-shadow: 0 0 0 4px #111, 0 4px 16px rgba(0,0,0,0.25); }
+
+  #realLine {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%;
+    width: 4px;
+    margin-left: -2px;
+    background: #fff;
+    z-index: 5;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  #realLine.show { opacity: 1; }
+  #realLine .badge {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    padding: 7px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+
+  footer.bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 18px;
+    border-top: 2px solid var(--line);
+    min-height: 74px;
+    background: var(--paper);
+  }
+  .hint { font-size: 15px; color: var(--muted); line-height: 1.35; flex: 1; }
+  .hint strong { color: var(--ink); }
+  .btn {
+    appearance: none;
+    border: 0;
+    border-radius: 999px;
+    padding: 13px 26px;
+    font: inherit;
+    font-weight: 800;
+    font-size: 16px;
+    background: var(--red);
+    color: #fff;
+    cursor: pointer;
+    letter-spacing: 0.2px;
+    transition: transform 0.1s, opacity 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.25; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--green); border: 2px solid var(--green); }
+  .btn.debug { background: #FFF4E5; color: #7A4100; border: 2px dashed #C77700; }
+  .btn.green { background: var(--green); }
+
+  /* ---------- Results screen ---------- */
+  #results {
+    min-height: 100%;
+    padding: 28px 20px 48px;
+    max-width: 760px;
+    margin: 0 auto;
+    overflow-y: auto;
+    height: 100vh;
+    height: 100dvh;
+  }
+  #results h2 {
+    margin: 0;
+    font-size: 14px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--red);
+    font-weight: 800;
+  }
+  .score-big {
+    margin-top: 8px;
+    font-size: clamp(64px, 14vw, 110px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: var(--green-deep);
+  }
+  .score-big small {
+    font-size: 0.35em;
+    color: var(--muted);
+    letter-spacing: 0;
+    margin-left: 4px;
+  }
+  .pct-line { font-size: clamp(18px, 2.6vw, 24px); font-weight: 700; margin: 6px 0 0; }
+  .pct-line b { color: var(--red); }
+  .model-note { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 22px;
+  }
+  .card h3 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--green);
+  }
+  #chart { width: 100%; height: auto; display: block; }
+
+  table.rounds { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.rounds th, table.rounds td {
+    text-align: left;
+    padding: 9px 6px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  table.rounds th { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+  table.rounds td.num, table.rounds th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.rounds tfoot td { font-weight: 800; border-bottom: none; }
+  .q-small { color: var(--muted); font-size: 12px; margin-top: 2px; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  #status { margin-top: 14px; font-size: 14px; color: var(--muted); min-height: 1.2em; }
+  .share-preview {
+    white-space: pre-line;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    background: #F3F3EE;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 560px) {
+    footer.bottom { padding: 12px 14px; }
+    .btn { padding: 12px 20px; font-size: 15px; }
+    .hint { font-size: 14px; }
+    .qbar { padding: 12px 14px 10px; }
+    table.rounds { font-size: 13px; }
+    table.rounds th, table.rounds td { padding: 7px 4px; }
+    .tag { display: none; }
+    .play-btn { padding: 18px 48px; font-size: 20px; }
+    .howto-title { font-size: 26px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== COVER ===================== -->
+<div id="cover">
+  <div class="cover-left"><div class="cover-divider"></div></div>
+  <div class="snow" style="left:8%;  width:7px;  height:7px;  animation-duration:9s;  animation-delay:-1s"></div>
+  <div class="snow" style="left:22%; width:5px;  height:5px;  animation-duration:12s; animation-delay:-4s"></div>
+  <div class="snow" style="left:38%; width:8px;  height:8px;  animation-duration:10s; animation-delay:-7s"></div>
+  <div class="snow" style="left:55%; width:6px;  height:6px;  animation-duration:11s; animation-delay:-2s"></div>
+  <div class="snow" style="left:70%; width:5px;  height:5px;  animation-duration:8s;  animation-delay:-5s"></div>
+  <div class="snow" style="left:86%; width:7px;  height:7px;  animation-duration:13s; animation-delay:-3s"></div>
+  <div class="snow" style="left:15%; width:4px;  height:4px;  animation-duration:14s; animation-delay:-9s"></div>
+  <div class="snow" style="left:62%; width:6px;  height:6px;  animation-duration:10s; animation-delay:-6s"></div>
+  <div class="snow" style="left:92%; width:5px;  height:5px;  animation-duration:9s;  animation-delay:-8s"></div>
+  <div class="snow" style="left:46%; width:4px;  height:4px;  animation-duration:12s; animation-delay:-10s"></div>
+
+  <div class="tag t1">Wake up before your alarm?</div>
+  <div class="tag t2">Self-checkout or regular line?</div>
+  <div class="tag t3">Free fries by accident?</div>
+  <div class="tag t4">100 humans vs. 1 gorilla?</div>
+
+  <div class="cover-card">
+    <div class="cover-kicker">Guess the crowd. Draw the line.</div>
+    <h1 class="cover-title">Split<span class="le">le</span></h1>
+    <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
+    <button class="play-btn" id="playBtn">Play</button>
+    <div class="cover-meta">5 questions · 75 points · new every day</div>
+  </div>
+</div>
+
+<!-- ===================== HOW TO PLAY ===================== -->
+<div id="howto" class="gone">
+  <div class="howto-card">
+    <div class="howto-kicker">Before you start</div>
+    <h2 class="howto-title">How to play</h2>
+    <ol class="howto-steps">
+      <li><span class="step-num">1</span><span><strong>Pick a side.</strong> Tap the red or green side for your own answer.</span></li>
+      <li><span class="step-num">2</span><span><strong>Draw the line.</strong> Drag it to predict what percentage of players chose each side.</span></li>
+      <li><span class="step-num">3</span><span><strong>Lock it in.</strong> Tap Done to reveal the real split and see your points.</span></li>
+      <li><span class="step-num">4</span><span><strong>Score up to 15 per question.</strong> Get 5 points for predicting the majority side correctly, plus up to 10 points for how close your line is.</span></li>
+    </ol>
+    <div class="howto-foot">
+      <label class="skip-label">
+        <input type="checkbox" id="skipInstructions" />
+        Do not show again
+      </label>
+      <button class="btn" id="howtoNextBtn">Next</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== GAME SCREEN ===================== -->
+<div id="game" class="hidden">
+  <header class="top">
+    <div class="brand">Split<span class="le">le</span></div>
+    <div class="progress" id="progress">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+  </header>
+
+  <div class="qbar">
+    <div id="testBanner" class="hidden">Test run · not recorded</div>
+    <div class="qcount" id="qcount">Question 1 of 5</div>
+    <div class="qtext" id="qtext"></div>
+  </div>
+
+  <div id="stage">
+    <div class="panel" id="left" role="button" aria-label="Choice A">
+      <div class="side">
+        <span class="pick-label">Your pick</span>
+        <div class="big" id="leftBig">50%</div>
+        <div class="choice" id="leftChoice"></div>
+      </div>
+    </div>
+
+    <div class="panel" id="right" role="button" aria-label="Choice B">
+      <div class="side">
+        <span class="pick-label">Your pick</span>
+        <div class="big" id="rightBig">50%</div>
+        <div class="choice" id="rightChoice"></div>
+      </div>
+    </div>
+
+    <div id="divider" class="inactive locked">
+      <div class="line"></div>
+      <div class="hit" id="dividerHit" tabindex="0" role="slider"
+           aria-label="Predicted split" aria-valuemin="2" aria-valuemax="98" aria-valuenow="50">
+        <div class="handle">&#8596;</div>
+      </div>
+    </div>
+
+    <div id="realLine">
+      <div class="badge" id="realBadge">Real Split</div>
+    </div>
+  </div>
+
+  <footer class="bottom">
+    <div class="hint" id="hint">Tap a side to make your pick.</div>
+    <button class="btn" id="actionBtn" disabled>Done</button>
+  </footer>
+</div>
+
+<!-- ===================== RESULTS SCREEN ===================== -->
+<div id="results" class="hidden">
+  <h2 id="resultsDate">Results</h2>
+  <div class="score-big"><span id="finalScore">0</span><small>/ 75</small></div>
+  <p class="pct-line" id="pctLine"></p>
+  <div class="model-note" id="resultNote"></div>
+  <div class="model-note" id="modelNote"></div>
+
+  <div class="card">
+    <h3>Player distribution</h3>
+    <svg id="chart" viewBox="0 0 400 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Score distribution"></svg>
+  </div>
+
+  <div class="card">
+    <h3>Round by round</h3>
+    <table class="rounds">
+      <thead>
+        <tr>
+          <th>Round</th>
+          <th>Your pick</th>
+          <th class="num">Your split</th>
+          <th class="num">Real</th>
+          <th class="num">Pts</th>
+        </tr>
+      </thead>
+      <tbody id="roundRows"></tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">Total</td>
+          <td class="num" id="totalCell">0 / 75</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="actions">
+    <button class="btn" id="shareBtn">Copy Share Card</button>
+    <button class="btn ghost" id="playAgainBtn">Play Again (Test Mode)</button>
+    <button class="btn debug" id="simBtn">Simulate +25 Playthroughs</button>
+    <button class="btn debug" id="resetBtn">Reset Today</button>
+  </div>
+  <div class="share-preview hidden" id="sharePreview"></div>
+  <div id="status"></div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* =====================================================================
+     DAILY PUZZLE BANK
+     Add one entry per day. Each entry needs a date (YYYY-MM-DD, local time),
+     five questions, and the seed percentage for option A.
+     If today has no entry, the game cycles through the bank by day number.
+     ===================================================================== */
+  const PUZZLES = [
+    {
+      date: "2026-12-22",
+      questions: [
+        { q: "Wake up 15 minutes before your alarm",
+          A: "Sleep 15 more minutes", B: "Get up now", pctA: 70 },
+        { q: "30 grocery items, regular lines full, 15-item self-checkout open",
+          A: "Stay in regular line", B: "Use self-checkout", pctA: 68 },
+        { q: "Drive-thru cashier accidentally gives you free fries",
+          A: "Keep the fries", B: "Loop around and return them", pctA: 84 },
+        { q: "100 unarmed humans vs. 1 silverback gorilla",
+          A: "100 Humans win", B: "1 Gorilla wins", pctA: 72 },
+        { q: "Take $10M, but an immortal snail follows you forever and kills you on touch",
+          A: "Take the $10M", B: "Decline the money", pctA: 76 }
+      ]
+    },
+    {
+      date: "2026-12-23",
+      questions: [
+        { q: "Hot cocoa with marshmallows or whipped cream?",
+          A: "Marshmallows", B: "Whipped cream", pctA: 61 },
+        { q: "Put the star on top or the angel?",
+          A: "Star", B: "Angel", pctA: 55 },
+        { q: "Open one gift tonight or wait until morning?",
+          A: "Open tonight", B: "Wait until morning", pctA: 44 },
+        { q: "Real tree or artificial tree?",
+          A: "Real tree", B: "Artificial tree", pctA: 58 },
+        { q: "Eat cookies before Santa or leave them for him?",
+          A: "Eat them first", B: "Leave them for Santa", pctA: 37 }
+      ]
+    },
+    {
+      date: "2026-12-24",
+      questions: [
+        { q: "Watch a holiday movie or go outside in the snow?",
+          A: "Movie", B: "Snow", pctA: 66 },
+        { q: "Get a gift card or a handmade gift?",
+          A: "Gift card", B: "Handmade gift", pctA: 53 },
+        { q: "Put on holiday music in July?",
+          A: "Yes, anytime", B: "Only in December", pctA: 29 },
+        { q: "Rudolph or Frosty?",
+          A: "Rudolph", B: "Frosty", pctA: 48 },
+        { q: "Stay up to see if Santa comes or go to sleep early?",
+          A: "Stay up", B: "Go to sleep", pctA: 22 }
+      ]
+    }
+  ];
+
+  /* ---------- Config ---------- */
+  const POOL_SIZE = 50;        // virtual items per question
+  const SEED_MEAN = 34;        // empirical model: mean score (out of 75)
+  const SEED_SD = 9;           // empirical model: standard deviation
+  const SWITCH_AT = 50;        // real human results needed before using real data
+  const MAJORITY_PTS = 5;
+  const MAX_ROUND = 15;        // 5 majority + 10 accuracy
+  const MAX_TOTAL = 75;
+  const KDE_BANDWIDTH = 2.5;
+  const STORE_PREFIX = "splitle-v3-";
+  const HOWTO_KEY = "splitle-skip-howto";
+
+  /* ---------- Helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function gauss() {
+    let u = 0, v = 0;
+    while (!u) u = Math.random();
+    while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function simScore() {
+    return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
+  }
+
+  /* ---------- Dates & puzzle selection ---------- */
+  function todayKey() {
+    const d = new Date();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+  function dayNumber(key) {
+    const [y, m, d] = key.split("-").map(Number);
+    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+  }
+  function puzzleForToday() {
+    const key = todayKey();
+    const exact = PUZZLES.find(p => p.date === key);
+    if (exact) return exact;
+    const idx = ((dayNumber(key) % PUZZLES.length) + PUZZLES.length) % PUZZLES.length;
+    return PUZZLES[idx];
+  }
+
+  const puzzle = puzzleForToday();
+  const QUESTIONS = puzzle.questions;
+  const ROUNDS = QUESTIONS.length;
+  const DAY_KEY = todayKey();
+
+  /* ---------- Preferences ---------- */
+  function howtoSkipped() {
+    try { return localStorage.getItem(HOWTO_KEY) === "1"; } catch (_) { return false; }
+  }
+  function setHowtoSkipped(v) {
+    try {
+      if (v) localStorage.setItem(HOWTO_KEY, "1");
+      else localStorage.removeItem(HOWTO_KEY);
+    } catch (_) {}
+  }
+
+  /* ---------- State (per day, per device) ---------- */
+  function makePool(pctA) {
+    const nA = Math.round(pctA * POOL_SIZE / 100);
+    const pool = [];
+    for (let i = 0; i < POOL_SIZE; i++) pool.push({ choice: i < nA ? "A" : "B", isAI: true });
+    return pool;
+  }
+  function freshState() {
+    return {
+      hasVoted: false,
+      pools: QUESTIONS.map(q => makePool(q.pctA)),
+      records: [],      // real human scores for this day: { score, id }
+      myResult: null
+    };
+  }
+  function storageKey() { return STORE_PREFIX + DAY_KEY; }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(storageKey());
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && Array.isArray(s.pools) && s.pools.length === ROUNDS && Array.isArray(s.records)) return s;
+      }
+    } catch (_) { /* storage blocked: fall back to memory */ }
+    return freshState();
+  }
+  function saveState() {
+    try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) {}
+  }
+  let state = loadState();
+
+  /* ---------- Pools ---------- */
+  function countA(pool) {
+    let n = 0;
+    for (const it of pool) if (it.choice === "A") n++;
+    return n;
+  }
+  function actualPctA(i) {
+    const p = state.pools[i];
+    return Math.round(countA(p) / p.length * 100);
+  }
+  function applyVote(pool, choice) {
+    const aiIdx = [];
+    for (let k = 0; k < pool.length; k++) if (pool[k].isAI) aiIdx.push(k);
+    if (aiIdx.length > 0) {
+      const pick = aiIdx[Math.floor(Math.random() * aiIdx.length)];
+      pool[pick] = { choice, isAI: false };
+    } else {
+      pool.push({ choice, isAI: false });
+    }
+  }
+
+  /* ---------- Scoring ----------
+     Majority: 5 points if your line gives the larger share to the real majority side.
+     Accuracy (only if your line is on the correct side of 50%):
+       0 away = 10, 1-2 = 9, 3-4 = 7, 5-6 = 5, 7-9 = 3, 10 = 1, more = 0.
+  */
+  function accuracyPts(diff) {
+    if (diff === 0) return 10;
+    if (diff <= 2) return 9;
+    if (diff <= 4) return 7;
+    if (diff <= 6) return 5;
+    if (diff <= 9) return 3;
+    if (diff === 10) return 1;
+    return 0;
+  }
+  function scoreRound(guess, actualA) {
+    const actualMaj = actualA > 50 ? "A" : actualA < 50 ? "B" : null;
+    const guessMaj = guess > 50 ? "A" : guess < 50 ? "B" : null;
+    const majority = (actualMaj !== null && guessMaj === actualMaj) ? MAJORITY_PTS : 0;
+    const sameSide = actualMaj === null ? true : guessMaj === actualMaj;
+    const diff = Math.abs(actualA - guess);
+    const accuracy = sameSide ? accuracyPts(diff) : 0;
+    return { majority, accuracy, total: majority + accuracy };
+  }
+
+  /* ---------- Percentile model ----------
+     Before SWITCH_AT real players: empirical normal model (mean 34, SD 9).
+     From SWITCH_AT onward: percentile and chart come from real stored scores.
+  */
+  function erf(x) {
+    const s = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t
+              - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return s * y;
+  }
+  const normCdf = z => 0.5 * (1 + erf(z / Math.SQRT2));
+  const normPdf = x => Math.exp(-0.5 * ((x - SEED_MEAN) / SEED_SD) ** 2) / (SEED_SD * Math.sqrt(2 * Math.PI));
+
+  function realCount() { return state.records.length; }
+  function usingModel() { return realCount() < SWITCH_AT; }
+
+  function percentileFor(score, selfId) {
+    if (usingModel()) {
+      return clamp(Math.round(normCdf((score - SEED_MEAN) / SEED_SD) * 100), 0, 100);
+    }
+    const others = state.records.filter(r => !(selfId && r.id === selfId));
+    if (!others.length) return 50;
+    let below = 0, eq = 0;
+    for (const r of others) {
+      if (r.score < score) below++;
+      else if (r.score === score) eq++;
+    }
+    return clamp(Math.round((below + 0.5 * eq) / others.length * 100), 0, 100);
+  }
+  function kdeAt(scores, h, x) {
+    if (!scores.length) return 0;
+    let s = 0;
+    for (const v of scores) s += Math.exp(-0.5 * ((x - v) / h) ** 2);
+    return s / scores.length;
+  }
+
+  /* ---------- Game flow ---------- */
+  let game = null;
+  let dragging = false;
+  let lastData = null;
+  const measureCtx = document.createElement("canvas").getContext("2d");
+
+  const el = {
+    cover: $("cover"), playBtn: $("playBtn"),
+    howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
+    game: $("game"), results: $("results"),
+    progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
+    testBanner: $("testBanner"),
+    stage: $("stage"), left: $("left"), right: $("right"),
+    leftChoice: $("leftChoice"), rightChoice: $("rightChoice"),
+    leftBig: $("leftBig"), rightBig: $("rightBig"),
+    divider: $("divider"), dividerHit: $("dividerHit"),
+    realLine: $("realLine"), realBadge: $("realBadge"),
+    hint: $("hint"), actionBtn: $("actionBtn"),
+    finalScore: $("finalScore"), pctLine: $("pctLine"),
+    resultNote: $("resultNote"), modelNote: $("modelNote"),
+    chart: $("chart"), roundRows: $("roundRows"), totalCell: $("totalCell"),
+    resultsDate: $("resultsDate"),
+    shareBtn: $("shareBtn"), playAgainBtn: $("playAgainBtn"),
+    simBtn: $("simBtn"), resetBtn: $("resetBtn"),
+    sharePreview: $("sharePreview"), status: $("status")
+  };
+
+  /* Words hide when they can no longer fit in their panel; percentages always stay. */
+  function wordsFit(panel, choice, big) {
+    const pw = panel.clientWidth;
+    const ph = panel.clientHeight;
+    const cs = getComputedStyle(choice);
+    measureCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    let longest = 0;
+    for (const w of choice.textContent.split(/\s+/)) {
+      if (!w) continue;
+      longest = Math.max(longest, measureCtx.measureText(w).width);
+    }
+    const fitsWidth = longest <= pw - 32;
+    const fitsHeight = big.offsetHeight + 14 + choice.scrollHeight + 32 <= ph;
+    return fitsWidth && fitsHeight;
+  }
+  function updateWordVisibility() {
+    const sides = [
+      [el.left, el.leftChoice, el.leftBig],
+      [el.right, el.rightChoice, el.rightBig]
+    ];
+    for (const [panel, choice, big] of sides) {
+      choice.style.visibility = wordsFit(panel, choice, big) ? "visible" : "hidden";
+    }
+  }
+
+  function showCover(show) {
+    el.cover.classList.toggle("gone", !show);
+  }
+
+  function beginAfterInstructions() {
+    el.howto.classList.add("gone");
+    startPlaythrough();
+  }
+
+  function startPlaythrough() {
+    game = {
+      round: 0, rounds: [], choice: null, guess: 50,
+      phase: "pick", test: state.hasVoted, done: false
+    };
+    el.results.classList.add("hidden");
+    el.game.classList.remove("hidden");
+    el.testBanner.classList.toggle("hidden", !game.test);
+    el.status.textContent = "";
+    el.sharePreview.classList.add("hidden");
+    renderRound();
+  }
+
+  function renderProgress() {
+    el.progress.querySelectorAll("span").forEach((s, i) => {
+      s.className = "";
+      if (i < game.round) s.classList.add("done");
+      else if (i === game.round) s.classList.add("now");
+    });
+  }
+
+  function renderRound() {
+    const i = game.round;
+    const q = QUESTIONS[i];
+    el.qcount.textContent = `Question ${i + 1} of ${ROUNDS}`;
+    el.qtext.textContent = q.q;
+    el.leftChoice.textContent = q.A;
+    el.rightChoice.textContent = q.B;
+    renderProgress();
+
+    game.choice = null;
+    game.guess = 50;
+    game.phase = "pick";
+
+    el.left.classList.remove("selected");
+    el.right.classList.remove("selected");
+    el.stage.classList.remove("locked-pick");
+
+    el.divider.classList.add("locked", "inactive");
+    el.divider.classList.remove("hidden");
+
+    el.realLine.classList.remove("show");
+    el.realLine.style.transition = "none";
+    el.realLine.style.left = "50%";
+
+    setGuess(50);
+    el.hint.innerHTML = "Tap a side to make your pick.";
+    el.actionBtn.textContent = "Done";
+    el.actionBtn.disabled = true;
+  }
+
+  function pick(side) {
+    if (!game || game.phase === "reveal") return;
+    game.choice = side;
+    game.phase = "drag";
+    el.left.classList.toggle("selected", side === "A");
+    el.right.classList.toggle("selected", side === "B");
+    el.divider.classList.remove("locked", "inactive");
+    el.hint.innerHTML = "<strong>Drag the line</strong> to predict the split.";
+    el.actionBtn.disabled = false;
+  }
+
+  function setGuess(g) {
+    const v = clamp(Math.round(g), 2, 98);
+    game.guess = v;
+    el.left.style.width = v + "%";
+    el.right.style.width = (100 - v) + "%";
+    el.divider.style.left = v + "%";
+    el.leftBig.textContent = v + "%";
+    el.rightBig.textContent = (100 - v) + "%";
+    el.dividerHit.setAttribute("aria-valuenow", String(v));
+    updateWordVisibility();
+  }
+
+  function moveDividerTo(clientX) {
+    const r = el.stage.getBoundingClientRect();
+    setGuess((clientX - r.left) / r.width * 100);
+  }
+
+  function revealLine(actual) {
+    el.realLine.style.transition = "none";
+    el.realLine.style.left = "50%";
+    void el.realLine.offsetWidth;
+    el.realLine.style.transition = "left 1s cubic-bezier(.2,.8,.2,1)";
+    el.realLine.style.left = actual + "%";
+    el.realLine.classList.add("show");
+    el.realBadge.textContent = `Real Split · ${actual}% | ${100 - actual}%`;
+  }
+
+  function finishRound() {
+    const i = game.round;
+    const actual = actualPctA(i);
+    const s = scoreRound(game.guess, actual);
+
+    game.rounds.push({
+      i, choice: game.choice, guess: game.guess, actual,
+      majority: s.majority, accuracy: s.accuracy, total: s.total
+    });
+    game.phase = "reveal";
+
+    el.divider.classList.add("locked");
+    revealLine(actual);
+
+    el.hint.innerHTML =
+      `<strong>+${s.majority}</strong> majority · ` +
+      `<strong>+${s.accuracy}</strong> accuracy = <strong>${s.total} / ${MAX_ROUND}</strong>`;
+
+    el.actionBtn.textContent = i === ROUNDS - 1 ? "Results" : "Next";
+    el.actionBtn.disabled = false;
+  }
+
+  function nextRound() {
+    if (game.round < ROUNDS - 1) {
+      game.round++;
+      renderRound();
+    } else {
+      finishPlaythrough();
+    }
+  }
+
+  function finishPlaythrough() {
+    if (game.done) return;
+    game.done = true;
+
+    const total = game.rounds.reduce((a, r) => a + r.total, 0);
+    const recordIt = !game.test && !state.hasVoted;
+
+    if (!recordIt) {
+      showResults({ rounds: game.rounds, total, id: null, test: true });
+      return;
+    }
+
+    // 1) Human choices update the pools (replace AI items, then stack)
+    game.rounds.forEach(r => applyVote(state.pools[r.i], r.choice));
+
+    // 2) Human score is stored for this day's distribution
+    const id = uid();
+    state.records.push({ score: total, id });
+
+    // 3) Lock this device for today
+    state.hasVoted = true;
+    state.myResult = { id, total, rounds: game.rounds, date: new Date().toISOString() };
+    saveState();
+
+    showResults({ ...state.myResult, test: false });
+  }
+
+  /* ---------- Results ---------- */
+  function showResults(data) {
+    lastData = data;
+    el.game.classList.add("hidden");
+    el.results.classList.remove("hidden");
+    el.results.scrollTop = 0;
+    el.sharePreview.classList.add("hidden");
+    el.status.textContent = "";
+
+    const d = new Date();
+    el.resultsDate.textContent = "Splitle · " +
+      d.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+
+    el.resultNote.textContent = data.test
+      ? "Test run · not recorded"
+      : "Your result · recorded once for today";
+
+    el.finalScore.textContent = data.total;
+    el.totalCell.textContent = `${data.total} / ${MAX_TOTAL}`;
+
+    el.roundRows.innerHTML = data.rounds.map(r => {
+      const q = QUESTIONS[r.i];
+      const pickText = r.choice === "A" ? q.A : q.B;
+      return `<tr>
+        <td><strong>R${r.i + 1}</strong><div class="q-small">${escapeHtml(q.q)}</div></td>
+        <td>${escapeHtml(pickText)}</td>
+        <td class="num">${r.guess}% / ${100 - r.guess}%</td>
+        <td class="num">${r.actual}% / ${100 - r.actual}%</td>
+        <td class="num"><strong>${r.total}</strong>
+          <div class="q-small">${r.majority} majority + ${r.accuracy} accuracy</div></td>
+      </tr>`;
+    }).join("");
+
+    renderPercentileAndChart();
+  }
+
+  function renderPercentileAndChart() {
+    if (!lastData) return;
+    const pct = percentileFor(lastData.total, lastData.id);
+    el.pctLine.innerHTML = `You outscored <b>${pct}%</b> of players`;
+
+    if (usingModel()) {
+      el.modelNote.textContent =
+        `Estimate from our model · ${realCount()} of ${SWITCH_AT} players today. ` +
+        `Switches to real results at ${SWITCH_AT}.`;
+    } else {
+      el.modelNote.textContent = `Based on ${realCount()} real players today.`;
+    }
+    drawChart(lastData.total);
+  }
+
+  function drawChart(userScore) {
+    const W = 400, H = 190, padX = 14, baseY = H - 34, topY = 34;
+    const xOf = x => padX + (x / MAX_TOTAL) * (W - 2 * padX);
+    const scores = state.records.map(r => r.score);
+    const model = usingModel();
+
+    const density = x => model ? normPdf(x) : kdeAt(scores, KDE_BANDWIDTH, x);
+
+    const xs = [];
+    for (let x = 0; x <= MAX_TOTAL; x += 0.5) xs.push(x);
+    const dens = xs.map(density);
+    const mx = Math.max(...dens, 1e-9);
+    const yOf = v => baseY - (v / mx) * (baseY - topY);
+
+    const pts = xs.map((x, k) => `${xOf(x).toFixed(1)},${yOf(dens[k]).toFixed(1)}`);
+    const lineD = "M" + pts.join(" L");
+    const areaD = `M${xOf(0).toFixed(1)},${baseY} L${pts.join(" L")} L${xOf(MAX_TOTAL).toFixed(1)},${baseY} Z`;
+
+    const ux = xOf(clamp(userScore, 0, MAX_TOTAL));
+    const uy = yOf(density(userScore));
+
+    const ticks = [0, 15, 30, 45, 60, 75].map(t =>
+      `<line x1="${xOf(t)}" x2="${xOf(t)}" y1="${baseY}" y2="${baseY + 4}" stroke="#9CA3AF" />
+       <text x="${xOf(t)}" y="${baseY + 18}" font-size="11" text-anchor="middle" fill="#6B7280">${t}</text>`
+    ).join("");
+
+    el.chart.innerHTML = `
+      <path d="${areaD}" fill="#1B5E20" fill-opacity="0.14"></path>
+      <path d="${lineD}" fill="none" stroke="#1B5E20" stroke-width="2.5" stroke-linejoin="round"
+            ${model ? 'stroke-dasharray="6 4"' : ""}></path>
+      <line x1="${padX}" x2="${W - padX}" y1="${baseY}" y2="${baseY}" stroke="#D1D5DB" />
+      ${ticks}
+      <line x1="${ux}" x2="${ux}" y1="${topY - 10}" y2="${baseY}" stroke="#C62828" stroke-width="2" stroke-dasharray="4 3" />
+      <circle cx="${ux}" cy="${uy}" r="6" fill="#C62828" stroke="#fff" stroke-width="2" />
+      <text x="${ux}" y="${topY - 14}" font-size="13" font-weight="800" text-anchor="middle" fill="#C62828">You: ${userScore}</text>
+    `;
+  }
+
+  /* ---------- Share card (spoiler-free) ---------- */
+  function buildShareText(data) {
+    const emojis = data.rounds.map(r =>
+      r.total >= 12 ? "🎄" : r.total >= 6 ? "🎁" : "❄️"
+    ).join("");
+    const pct = percentileFor(data.total, data.id);
+    return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅`;
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (_) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+  }
+
+  /* ---------- Events ---------- */
+  el.playBtn.addEventListener("click", () => {
+    showCover(false);
+    if (howtoSkipped()) {
+      startPlaythrough();
+    } else {
+      el.skipInstructions.checked = false;
+      el.howto.classList.remove("gone");
+    }
+  });
+
+  el.howtoNextBtn.addEventListener("click", () => {
+    if (el.skipInstructions.checked) setHowtoSkipped(true);
+    beginAfterInstructions();
+  });
+
+  el.left.addEventListener("click", () => pick("A"));
+  el.right.addEventListener("click", () => pick("B"));
+
+  el.dividerHit.addEventListener("pointerdown", e => {
+    if (!game || game.phase !== "drag") return;
+    dragging = true;
+    el.dividerHit.setPointerCapture(e.pointerId);
+    moveDividerTo(e.clientX);
+    e.preventDefault();
+  });
+  el.dividerHit.addEventListener("pointermove", e => {
+    if (dragging) moveDividerTo(e.clientX);
+  });
+  const endDrag = () => { dragging = false; };
+  el.dividerHit.addEventListener("pointerup", endDrag);
+  el.dividerHit.addEventListener("pointercancel", endDrag);
+
+  el.dividerHit.addEventListener("keydown", e => {
+    if (!game || game.phase !== "drag") return;
+    const step = e.shiftKey ? 5 : 1;
+    if (e.key === "ArrowLeft")  { setGuess(game.guess - step); e.preventDefault(); }
+    if (e.key === "ArrowRight") { setGuess(game.guess + step); e.preventDefault(); }
+  });
+
+  window.addEventListener("resize", updateWordVisibility);
+
+  el.actionBtn.addEventListener("click", () => {
+    if (!game) return;
+    if (game.phase === "drag") finishRound();
+    else if (game.phase === "reveal") nextRound();
+  });
+
+  el.shareBtn.addEventListener("click", async () => {
+    if (!lastData) return;
+    const text = buildShareText(lastData);
+    el.sharePreview.textContent = text;
+    el.sharePreview.classList.remove("hidden");
+    const ok = await copyText(text);
+    el.shareBtn.textContent = ok ? "Copied!" : "Copy failed — select the text above";
+    setTimeout(() => { el.shareBtn.textContent = "Copy Share Card"; }, 1800);
+  });
+
+  el.playAgainBtn.addEventListener("click", startPlaythrough);
+
+  el.simBtn.addEventListener("click", () => {
+    // Test scores feed the distribution only. They never touch the pools.
+    // They count toward the switch point so you can test the 50-player cutover.
+    for (let k = 0; k < 25; k++) {
+      state.records.push({ score: simScore(), id: null });
+    }
+    saveState();
+    el.status.textContent = `Added 25 simulated results. Real-data count: ${realCount()}.`;
+    if (lastData) renderPercentileAndChart();
+  });
+
+  el.resetBtn.addEventListener("click", () => {
+    try { localStorage.removeItem(storageKey()); } catch (_) {}
+    state = freshState();
+    saveState();
+    setHowtoSkipped(false);
+    lastData = null;
+    el.results.classList.add("hidden");
+    el.game.classList.add("hidden");
+    el.howto.classList.add("gone");
+    showCover(true);
+  });
+
+  /* ---------- Boot ---------- */
+  if (state.hasVoted && state.myResult) {
+    showCover(false);
+    showResults({ ...state.myResult, test: false });
+  }
+})();
+</script>
+</body>
+</html>
