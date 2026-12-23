@@ -671,7 +671,7 @@
     <div class="cover-kicker">Guess the crowd. Draw the line.</div>
     <h1 class="cover-title">Split<span class="le">le</span></h1>
     <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
-    <button class="play-btn" id="playBtn">Play</button>
+    <button class="play-btn" id="playBtn" disabled>Connecting...</button>
     <div class="cover-stats">
       <div class="chip">🔥 Streak <b id="coverStreak">0</b></div>
     </div>
@@ -805,6 +805,18 @@
 <script>
 (() => {
   "use strict";
+
+  // Supabase public project configuration. The publishable key is designed
+  // for browser use; database writes happen only through secured RPC functions.
+  const SUPABASE_URL = "https://gnqnoihoqhpfcamyosfh.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_lugVfNMO2J0xQarZOm24KA_ggzeadU6";
+  const AUTH_STORAGE_KEY = "splitle-supabase-session-v1";
+  let authSession = null;
+  let backendReady = false;
+  let backendError = "";
+  let puzzleId = null;
+  let backendUserId = null;
+  let sharedActuals = [];
 
   /* =====================================================================
      DAILY PUZZLE BANK
@@ -976,6 +988,7 @@
     return n;
   }
   function actualPctA(i) {
+    if (backendReady && Number.isFinite(sharedActuals[i])) return sharedActuals[i];
     const p = state.pools[i];
     return Math.round(countA(p) / p.length * 100);
   }
@@ -1048,6 +1061,122 @@
     let s = 0;
     for (const v of scores) s += Math.exp(-0.5 * ((x - v) / h) ** 2);
     return s / scores.length;
+  }
+
+  /* ---------- Supabase shared backend ---------- */
+  function saveAuthSession(session) {
+    authSession = session;
+    try { localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(session)); } catch (_) {}
+  }
+
+  function readAuthSession() {
+    try {
+      const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) { return null; }
+  }
+
+  async function authRequest(path, body) {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+      method: "POST",
+      headers: { "apikey": SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.msg || data.message || data.error_description || data.error || `Authentication failed (${response.status})`);
+    return data;
+  }
+
+  async function ensureAnonymousSession() {
+    let session = readAuthSession();
+    if (session && session.refresh_token && session.expires_at && session.expires_at < Date.now() + 60000) {
+      try {
+        const refreshed = await authRequest("token?grant_type=refresh_token", { refresh_token: session.refresh_token });
+        session = { ...refreshed, expires_at: Date.now() + (refreshed.expires_in || 3600) * 1000 };
+        saveAuthSession(session);
+      } catch (_) { session = null; }
+    }
+    if (session && session.access_token && session.user && session.user.id) {
+      saveAuthSession(session);
+      return session;
+    }
+    const created = await authRequest("signup", { data: { source: "splitle" } });
+    if (!created.access_token || !created.user || !created.user.id) {
+      throw new Error("Anonymous sign-in did not return a session. Check that Anonymous Sign-Ins are enabled in Supabase.");
+    }
+    session = { ...created, expires_at: Date.now() + (created.expires_in || 3600) * 1000 };
+    saveAuthSession(session);
+    return session;
+  }
+
+  async function supabaseRequest(path, options = {}) {
+    if (!authSession || !authSession.access_token) throw new Error("Not signed in to the shared database.");
+    const response = await fetch(`${SUPABASE_URL}${path}`, {
+      method: options.method || "GET",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": `Bearer ${authSession.access_token}`,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      },
+      body: options.body === undefined ? undefined : JSON.stringify(options.body)
+    });
+    const raw = await response.text();
+    let data = null;
+    try { data = raw ? JSON.parse(raw) : null; } catch (_) { data = raw; }
+    if (!response.ok) {
+      const message = data && (data.message || data.error_description || data.error || data.details || data.hint);
+      throw new Error(message || `Supabase request failed (${response.status})`);
+    }
+    return data;
+  }
+
+  async function refreshSharedState() {
+    const data = await supabaseRequest("/rest/v1/rpc/get_daily_state", {
+      method: "POST", body: { p_puzzle_id: puzzleId }
+    });
+    if (!data || !Array.isArray(data.splits) || !Array.isArray(data.scores)) {
+      throw new Error("The shared results response was incomplete.");
+    }
+    sharedActuals = data.splits.map(row => {
+      const total = Number(row.a_count || 0) + Number(row.b_count || 0);
+      return total ? Math.round(Number(row.a_count || 0) * 100 / total) : 50;
+    });
+    state.records = data.scores.map((score, index) => ({ score: Number(score), id: `shared-${index}`, sim: false }));
+    state.hasVoted = Boolean(data.has_played);
+    backendUserId = authSession.user.id;
+    saveState();
+    return data;
+  }
+
+  async function initializeBackend() {
+    try {
+      authSession = await ensureAnonymousSession();
+      backendUserId = authSession.user.id;
+      const puzzleRows = await supabaseRequest(
+        `/rest/v1/daily_puzzles?puzzle_date=eq.${encodeURIComponent(DAY_KEY)}&select=id&limit=1`
+      );
+      if (!Array.isArray(puzzleRows) || !puzzleRows.length) {
+        throw new Error(`No shared puzzle is set up for ${DAY_KEY}.`);
+      }
+      puzzleId = Number(puzzleRows[0].id);
+      await refreshSharedState();
+      backendReady = true;
+      backendError = "";
+      el.playBtn.disabled = false;
+      el.playBtn.textContent = "Play";
+      renderCoverStats();
+      if (state.hasVoted && state.myResult) {
+        showCover(false);
+        showResults({ ...state.myResult, test: false, saved: true });
+      }
+    } catch (error) {
+      backendReady = false;
+      backendError = error && error.message ? error.message : String(error);
+      el.playBtn.disabled = true;
+      el.playBtn.textContent = "Database unavailable";
+      alert(`Splitle could not connect to the shared database.\n\n${backendError}`);
+    }
   }
 
   /* ---------- Game flow ---------- */
@@ -1238,33 +1367,51 @@
     }
   }
 
-  // One ending path for test and real runs.
-  function finishPlaythrough() {
+  // Save a completed play to Supabase before showing it as a shared result.
+  async function finishPlaythrough() {
     if (game.done) return;
     game.done = true;
 
     const total = game.rounds.reduce((a, r) => a + r.total, 0);
 
     if (game.test) {
-      showResults({ rounds: game.rounds, total, test: true });
+      showResults({ rounds: game.rounds, total, test: true, saved: false });
       return;
     }
 
-    // 1) Real choices replace placeholders (then stack) in this browser
-    game.rounds.forEach(r => applyVote(state.pools[r.i], r.choice));
+    if (!backendReady) {
+      game.done = false;
+      el.hint.textContent = `Could not connect to the shared database: ${backendError || "connection unavailable"}. Please refresh and try again.`;
+      return;
+    }
 
-    // 2) Score joins this browser's distribution
-    const id = uid();
-    state.records.push({ score: total, id, sim: false });
+    el.actionBtn.disabled = true;
+    el.actionBtn.textContent = "Saving...";
+    el.hint.textContent = "Saving your five answers to the shared results...";
 
-    // 3) Streak once per day, then lock this browser for today
-    recordStreakPlay();
-    state.hasVoted = true;
-    state.myResult = { id, total, rounds: game.rounds, date: new Date().toISOString() };
-    saveState();
+    try {
+      await supabaseRequest("/rest/v1/rpc/submit_daily_play", {
+        method: "POST",
+        body: {
+          p_browser_id: backendUserId,
+          p_puzzle_id: puzzleId,
+          p_rounds: game.rounds.map(r => ({ i: r.i, choice: r.choice, guess: r.guess })),
+          p_score: total
+        }
+      });
 
-    renderCoverStats();
-    showResults({ rounds: game.rounds, total, test: false });
+      const shared = await refreshSharedState();
+      recordStreakPlay();
+      state.myResult = { id: backendUserId, total, rounds: game.rounds, date: new Date().toISOString() };
+      saveState();
+      renderCoverStats();
+      showResults({ rounds: game.rounds, total, test: false, saved: true, completedCount: shared.completed_count });
+    } catch (error) {
+      game.done = false;
+      el.actionBtn.disabled = false;
+      el.actionBtn.textContent = "Retry Save";
+      el.hint.textContent = `Your game is complete, but the shared save failed: ${error.message}. Press Retry Save to try again.`;
+    }
   }
 
   /* ---------- Results ---------- */
@@ -1282,7 +1429,9 @@
 
     el.resultNote.textContent = data.test
       ? "Test run · not recorded"
-      : "Your result · saved in this browser";
+      : data.saved
+        ? "Your result · saved to shared Splitle results"
+        : "Your result · not confirmed as saved";
 
     el.finalScore.textContent = data.total;
     el.totalCell.textContent = `${data.total} / ${MAX_TOTAL}`;
@@ -1311,10 +1460,10 @@
 
     if (usingModel()) {
       el.modelNote.textContent =
-        `Estimate from our model · ${state.records.length} of ${SWITCH_AT} results in this browser. ` +
-        `Switches to saved results at ${SWITCH_AT}.`;
+        `Estimate from our model · ${state.records.length} of ${SWITCH_AT} shared player results. ` +
+        `Switches to real player results at ${SWITCH_AT}.`;
     } else {
-      el.modelNote.textContent = `Based on ${state.records.length} results in this browser.`;
+      el.modelNote.textContent = `Based on ${state.records.length} shared player results.`;
     }
     drawChart(lastData.total);
   }
@@ -1388,6 +1537,10 @@
 
   /* ---------- Events ---------- */
   el.playBtn.addEventListener("click", () => {
+    if (!backendReady) {
+      alert(`Splitle is not connected to the shared database yet.\n\n${backendError || "Please wait for the connection and refresh the page."}`);
+      return;
+    }
     showCover(false);
     if (howtoSkipped()) {
       startPlaythrough();
@@ -1447,6 +1600,8 @@
   el.playAgainBtn.addEventListener("click", startPlaythrough);
 
   el.resetBtn.addEventListener("click", () => {
+    // This only resets the local display/preferences. It does not erase a
+    // completed shared submission or make this Supabase account eligible again.
     try {
       localStorage.removeItem(storageKey());
       localStorage.removeItem(STREAK_KEY);
@@ -1464,10 +1619,9 @@
 
   /* ---------- Boot ---------- */
   renderCoverStats();
-  if (state.hasVoted && state.myResult) {
-    showCover(false);
-    showResults({ ...state.myResult, test: false });
-  }
+  el.playBtn.disabled = true;
+  el.playBtn.textContent = "Connecting...";
+  initializeBackend();
 })();
 </script>
 </body>
