@@ -818,6 +818,48 @@
   let backendUserId = null;
   let sharedActuals = [];
 
+  /* ---------- Config ---------- */
+  const POOL_SIZE = 50;        // AI placeholders per question
+  const SEED_MEAN = 34;
+  const SEED_SD = 9;
+  const SWITCH_AT = 50;
+  const MAJORITY_PTS = 5;
+  const MAX_ROUND = 15;
+  const MAX_TOTAL = 75;
+  const KDE_BANDWIDTH = 2.5;
+  const STORE_PREFIX = "splitle-local-";
+  const STREAK_KEY = "splitle-streak-v1";
+  const HOWTO_KEY = "splitle-skip-howto";
+
+  /* ---------- General helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function gauss() {
+    let u = 0, v = 0;
+    while (!u) u = Math.random();
+    while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function simScore() {
+    return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
+  }
+
+  /* ---------- Local calendar date helpers ---------- */
+  function keyFromDate(d) {
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${d.getFullYear()}-${m}-${day}`;
+  }
+  function todayKey() { return keyFromDate(new Date()); }
+  function shiftKey(key, days) {
+    const [y, m, d] = key.split("-").map(Number);
+    return keyFromDate(new Date(y, m - 1, d + days));
+  }
+
   /* ---------- Daily puzzle selection ----------
      The browser uses its own local calendar date, then loads that date's
      questions and seed percentages from Supabase. No daily questions are
