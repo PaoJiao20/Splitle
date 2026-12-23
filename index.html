@@ -859,7 +859,7 @@
   ];
 
   /* ---------- Config ---------- */
-  const POOL_SIZE = 50;
+  const POOL_SIZE = 50;          // placeholders per question; each is 2%
   const SEED_MEAN = 34;
   const SEED_SD = 9;
   const SWITCH_AT = 50;
@@ -940,12 +940,10 @@
     return text ? JSON.parse(text) : null;
   }
 
-  // Each row: browser_id, score, rounds, final_splits. Used for the day's stats.
   async function fetchDayRows() {
     return api(`${PLAYS_URL}?day=eq.${DAY_KEY}&is_sim=eq.false&select=browser_id,score,rounds,final_splits&order=id.asc`);
   }
 
-  // Streak = consecutive days this browser has a saved play, ending today or yesterday.
   async function fetchStreak() {
     const rows = await api(
       `${PLAYS_URL}?browser_id=eq.${encodeURIComponent(BID)}&is_sim=eq.false&select=day`
@@ -959,7 +957,7 @@
 
   /* ---------- Shared state ---------- */
   let dayRows = [];
-  let currentSplits = null;   // array of percentages for option A, one per question, from the server
+  let currentSplits = null;   // option-A percentage per question, from the server
   let myRow = null;
   let streakCount = 0;
 
@@ -967,16 +965,18 @@
     dayRows = await fetchDayRows();
     myRow = dayRows.find(r => r.browser_id === BID) || null;
     if (dayRows.length) {
-      const last = dayRows[dayRows.length - 1];
-      currentSplits = last.final_splits || null;
+      currentSplits = dayRows[dayRows.length - 1].final_splits || currentSplits;
     }
   }
 
   function totalCount() { return dayRows.length; }
 
-  /* ---------- Current split ----------
-     The server computes the split. Before anyone has played, use the seed. */
-  function seedSplit(i) { return QUESTIONS[i].pctA; }
+  /* ---------- Split display ----------
+     Before any play, show the seed rounded to the 50-item grid the server uses. */
+  function seedSplit(i) {
+    const nA = Math.round(QUESTIONS[i].pctA * 50 / 100);
+    return Math.round(nA * 100 / 50);
+  }
   function splitFor(i) {
     if (currentSplits && currentSplits[i] !== undefined) return currentSplits[i];
     return seedSplit(i);
@@ -1255,26 +1255,19 @@
           p_day: DAY_KEY,
           p_browser_id: BID,
           p_score: total,
-          p_rounds: roundsPayload
+          p_rounds: roundsPayload,
+          p_seeds: QUESTIONS.map(q => q.pctA)
         })
       });
       currentSplits = splits;
       await refreshDay();
       streakCount = await fetchStreak().catch(() => streakCount);
-      // The results page shows the split the server returned at the moment this play finished.
-      game.rounds.forEach((r, i) => { r.actual = splits[r.i] !== undefined ? splits[r.i] : r.actual; });
-      showResults({ rounds: game.rounds, total, test: false, splits });
+      game.rounds.forEach(r => { r.actual = splits[r.i]; });
+      showResults({ rounds: game.rounds, total, test: false });
     } catch (e) {
       if (e.status === 409) {
         await refreshDay().catch(() => {});
-        const saved = myRow;
-        showResults({
-          rounds: saved ? saved.rounds.map((r, i) => ({ ...r, i })) : game.rounds,
-          total: saved ? saved.score : total,
-          test: false,
-          note: "This browser already played today.",
-          splits: saved && saved.final_splits
-        });
+        showSavedResult("This browser already played today.");
       } else {
         console.error("Splitle save error:", e);
         game.done = false;
@@ -1282,6 +1275,17 @@
         el.hint.innerHTML = "Couldn't save your result. Check your connection, then tap Results to try again.";
       }
     }
+  }
+
+  function showSavedResult(note) {
+    if (!myRow) return;
+    const splits = myRow.final_splits || [];
+    showResults({
+      rounds: myRow.rounds.map((r, i) => ({ ...r, i, actual: splits[i] })),
+      total: myRow.score,
+      test: false,
+      note
+    });
   }
 
   /* ---------- Results ---------- */
@@ -1310,12 +1314,13 @@
       const actual = r.actual !== undefined ? r.actual : splitFor(r.i);
       const majority = r.majority !== undefined ? r.majority : 0;
       const accuracy = r.accuracy !== undefined ? r.accuracy : 0;
+      const total = r.total !== undefined ? r.total : majority + accuracy;
       return `<tr>
         <td><strong>R${r.i + 1}</strong><div class="q-small">${escapeHtml(q.q)}</div></td>
         <td>${escapeHtml(pickText)}</td>
         <td class="num">${r.guess}% / ${100 - r.guess}%</td>
         <td class="num">${actual}% / ${100 - actual}%</td>
-        <td class="num"><strong>${r.total !== undefined ? r.total : majority + accuracy}</strong>
+        <td class="num"><strong>${total}</strong>
           <div class="q-small">${majority} majority + ${accuracy} accuracy</div></td>
       </tr>`;
     }).join("");
@@ -1379,9 +1384,10 @@
 
   /* ---------- Share card (spoiler-free) ---------- */
   function buildShareText(data) {
-    const emojis = data.rounds.map(r =>
-      r.total >= 12 ? "🎄" : r.total >= 6 ? "🎁" : "❄️"
-    ).join("");
+    const emojis = data.rounds.map(r => {
+      const t = r.total !== undefined ? r.total : 0;
+      return t >= 12 ? "🎄" : t >= 6 ? "🎁" : "❄️";
+    }).join("");
     const pct = percentileFor(data.total, BID);
     const streakLine = streakCount > 0 ? `\n🔥 ${streakCount}-day streak` : "";
     return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅${streakLine}`;
@@ -1465,11 +1471,10 @@
 
   el.playAgainBtn.addEventListener("click", startPlaythrough);
 
-  el.resetBtn.addEventListener("click", async () => {
-    // Gives this browser a fresh identity so it can play again as a new player.
-    // The previous saved play stays on the server.
-    const fresh = newId();
-    try { localStorage.setItem(BID_KEY, fresh); } catch (_) {}
+  el.resetBtn.addEventListener("click", () => {
+    // Gives this browser a fresh identity so it can play as a new player.
+    try { localStorage.setItem(BID_KEY, newId()); } catch (_) {}
+    setHowtoSkipped(false);
     location.reload();
   });
 
@@ -1489,13 +1494,7 @@
 
     if (myRow) {
       showCover(false);
-      showResults({
-        rounds: myRow.rounds.map((r, i) => ({ ...r, i, actual: (myRow.final_splits || [])[i] })),
-        total: myRow.score,
-        test: false,
-        note: "This browser already played today.",
-        splits: myRow.final_splits
-      });
+      showSavedResult("This browser already played today.");
     }
   }
   boot();
