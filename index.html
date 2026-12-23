@@ -818,100 +818,14 @@
   let backendUserId = null;
   let sharedActuals = [];
 
-  /* =====================================================================
-     DAILY PUZZLE BANK
-     Add one entry per day. Each entry needs a date (YYYY-MM-DD, local time),
-     five questions, and the seed percentage for option A.
-     ===================================================================== */
-  const PUZZLES = [
-    {
-      date: "2026-12-22",
-      questions: [
-        { q: "Pineapple on pizza?", A: "Yes", B: "No", pctA: 62 },
-        { q: "Window or aisle seat on a plane?", A: "Window", B: "Aisle", pctA: 58 },
-        { q: "Shower in the morning or at night?", A: "Morning", B: "Night", pctA: 39 },
-        { q: "Toilet paper: over or under?", A: "Over", B: "Under", pctA: 78 },
-        { q: "Dogs or cats?", A: "Dogs", B: "Cats", pctA: 73 }
-      ]
-    },
-    {
-      date: "2026-12-23",
-      questions: [
-        { q: "Hot cocoa with marshmallows or whipped cream?", A: "Marshmallows", B: "Whipped cream", pctA: 61 },
-        { q: "Put the star on top or the angel?", A: "Star", B: "Angel", pctA: 55 },
-        { q: "Open one gift tonight or wait until morning?", A: "Open tonight", B: "Wait until morning", pctA: 44 },
-        { q: "Real tree or artificial tree?", A: "Real tree", B: "Artificial tree", pctA: 58 },
-        { q: "Eat cookies before Santa or leave them for him?", A: "Eat them first", B: "Leave them for Santa", pctA: 37 }
-      ]
-    },
-    {
-      date: "2026-12-24",
-      questions: [
-        { q: "Watch a holiday movie or go outside in the snow?", A: "Movie", B: "Snow", pctA: 66 },
-        { q: "Get a gift card or a handmade gift?", A: "Gift card", B: "Handmade gift", pctA: 53 },
-        { q: "Put on holiday music in July?", A: "Yes, anytime", B: "Only in December", pctA: 29 },
-        { q: "Rudolph or Frosty?", A: "Rudolph", B: "Frosty", pctA: 48 },
-        { q: "Stay up to see if Santa comes or go to sleep early?", A: "Stay up", B: "Go to sleep", pctA: 22 }
-      ]
-    }
-  ];
-
-  /* ---------- Config ---------- */
-  const POOL_SIZE = 50;        // placeholders per question; each is 2%
-  const SEED_MEAN = 34;
-  const SEED_SD = 9;
-  const SWITCH_AT = 50;
-  const MAJORITY_PTS = 5;
-  const MAX_ROUND = 15;
-  const MAX_TOTAL = 75;
-  const KDE_BANDWIDTH = 2.5;
-  const STORE_PREFIX = "splitle-local-";
-  const STREAK_KEY = "splitle-streak-v1";
-  const HOWTO_KEY = "splitle-skip-howto";
-
-  /* ---------- Helpers ---------- */
-  const $ = id => document.getElementById(id);
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
-  const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
-    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-  function gauss() {
-    let u = 0, v = 0;
-    while (!u) u = Math.random();
-    while (!v) v = Math.random();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  }
-  function simScore() {
-    return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
-  }
-
-  /* ---------- Dates & puzzle selection ---------- */
-  function keyFromDate(d) {
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    return `${d.getFullYear()}-${m}-${day}`;
-  }
-  function todayKey() { return keyFromDate(new Date()); }
-  function shiftKey(key, days) {
-    const [y, m, d] = key.split("-").map(Number);
-    return keyFromDate(new Date(y, m - 1, d + days));
-  }
-  function dayNumber(key) {
-    const [y, m, d] = key.split("-").map(Number);
-    return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
-  }
-  function puzzleForToday() {
-    const key = todayKey();
-    const exact = PUZZLES.find(p => p.date === key);
-    if (exact) return exact;
-    const idx = ((dayNumber(key) % PUZZLES.length) + PUZZLES.length) % PUZZLES.length;
-    return PUZZLES[idx];
-  }
-
+  /* ---------- Daily puzzle selection ----------
+     The browser uses its own local calendar date, then loads that date's
+     questions and seed percentages from Supabase. No daily questions are
+     hardcoded in this file.
+  */
   const DAY_KEY = todayKey();
-  const QUESTIONS = puzzleForToday().questions;
-  const ROUNDS = QUESTIONS.length;
+  let QUESTIONS = [];
+  let ROUNDS = 5;
 
   /* ---------- Preferences ---------- */
   function howtoSkipped() {
@@ -1154,12 +1068,30 @@
       authSession = await ensureAnonymousSession();
       backendUserId = authSession.user.id;
       const puzzleRows = await supabaseRequest(
-        `/rest/v1/daily_puzzles?puzzle_date=eq.${encodeURIComponent(DAY_KEY)}&select=id&limit=1`
+        `/rest/v1/daily_puzzles?puzzle_date=eq.${encodeURIComponent(DAY_KEY)}&select=id,questions&limit=1`
       );
       if (!Array.isArray(puzzleRows) || !puzzleRows.length) {
-        throw new Error(`No shared puzzle is set up for ${DAY_KEY}.`);
+        throw new Error(`No shared puzzle is set up for ${DAY_KEY}. Add that date's puzzle in Supabase.`);
       }
+
+      const dailyQuestions = puzzleRows[0].questions;
+      if (!Array.isArray(dailyQuestions) || dailyQuestions.length !== 5 || dailyQuestions.some(q =>
+        !q || typeof q.q !== "string" || typeof q.A !== "string" ||
+        typeof q.B !== "string" || !Number.isFinite(Number(q.pctA)) ||
+        Number(q.pctA) < 0 || Number(q.pctA) > 100
+      )) {
+        throw new Error(`The Supabase puzzle for ${DAY_KEY} must contain exactly five valid questions.`);
+      }
+
+      // Supabase is the single source of truth for today's question wording
+      // and starting percentages. Refresh the local placeholder pools too.
+      QUESTIONS = dailyQuestions.map(q => ({
+        q: q.q, A: q.A, B: q.B, pctA: Number(q.pctA)
+      }));
+      ROUNDS = QUESTIONS.length;
+      state.pools = QUESTIONS.map(q => makePool(q.pctA));
       puzzleId = Number(puzzleRows[0].id);
+      saveState();
       await refreshSharedState();
       backendReady = true;
       backendError = "";
