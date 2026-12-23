@@ -929,17 +929,25 @@
 
   /* ---------- Server ---------- */
   async function api(url, opts = {}) {
-    const headers = Object.assign({ apikey: SUPABASE_KEY }, opts.headers || {});
-    const res = await fetch(url, Object.assign({}, opts, { headers }));
-    if (!res.ok) {
-      const err = new Error(`${res.status}: ${await res.text()}`);
-      err.status = res.status;
-      throw err;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const headers = Object.assign({ apikey: SUPABASE_KEY }, opts.headers || {});
+      const res = await fetch(url, Object.assign({}, opts, { headers, signal: controller.signal }));
+      const text = await res.text();
+      if (!res.ok) {
+        const err = new Error(`${res.status}: ${text}`);
+        err.status = res.status;
+        throw err;
+      }
+      return text ? JSON.parse(text) : null;
+    } catch (e) {
+      if (e.name === "AbortError") throw new Error("Request timed out after 15 seconds");
+      throw e;
+    } finally {
+      clearTimeout(timer);
     }
-    const text = await res.text();
-    return text ? JSON.parse(text) : null;
   }
-
   async function fetchDayRows() {
     return api(`${PLAYS_URL}?day=eq.${DAY_KEY}&is_sim=eq.false&select=browser_id,score,rounds,final_splits&order=id.asc`);
   }
@@ -1250,7 +1258,7 @@
   }
 
   // One ending path for both test and real runs.
-  async function finishPlaythrough() {
+   async function finishPlaythrough() {
     if (game.done) return;
     game.done = true;
 
@@ -1262,6 +1270,44 @@
       return;
     }
 
+    el.actionBtn.disabled = true;
+    el.hint.textContent = "Saving your result…";
+
+    try {
+      const splits = await api(SUBMIT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          p_day: DAY_KEY,
+          p_browser_id: BID,
+          p_score: total,
+          p_rounds: game.rounds.map(r => ({
+            i: r.i, choice: r.choice, guess: r.guess, actual: r.actual,
+            majority: r.majority, accuracy: r.accuracy, total: r.total
+          })),
+          p_seeds: QUESTIONS.map(q => q.pctA)
+        })
+      });
+      if (Array.isArray(splits)) currentSplits = splits;
+    } catch (e) {
+      console.error("Splitle save error:", e);
+      if (e.status === 409) {
+        await refreshDay().catch(() => {});
+        showSavedResult("This browser already played today.");
+      } else {
+        game.done = false;
+        el.actionBtn.disabled = false;
+        el.hint.textContent =
+          "Couldn't save: " + String(e.message || e).slice(0, 160) + ". Tap Results to try again.";
+      }
+      return;
+    }
+
+    // The play is saved. Refreshing the day and streak is secondary, so failures here are ignored.
+    await refreshDay().catch(() => {});
+    streakCount = await fetchStreak().catch(() => streakCount);
+    showResults({ rounds: game.rounds, total, test: false });
+  }
     el.actionBtn.disabled = true;
     el.hint.textContent = "Saving your result…";
 
