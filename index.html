@@ -859,7 +859,7 @@
   ];
 
   /* ---------- Config ---------- */
-  const POOL_SIZE = 50;          // placeholders per question; each is 2%
+  const POOL_SIZE = 50;
   const SEED_MEAN = 34;
   const SEED_SD = 9;
   const SWITCH_AT = 50;
@@ -965,7 +965,8 @@
     dayRows = await fetchDayRows();
     myRow = dayRows.find(r => r.browser_id === BID) || null;
     if (dayRows.length) {
-      currentSplits = dayRows[dayRows.length - 1].final_splits || currentSplits;
+      const last = dayRows[dayRows.length - 1];
+      if (last.final_splits) currentSplits = last.final_splits;
     }
   }
 
@@ -1004,6 +1005,22 @@
     const diff = Math.abs(actualA - guess);
     const accuracy = sameSide ? accuracyPts(diff) : 0;
     return { majority, accuracy, total: majority + accuracy };
+  }
+
+  /* Turn a stored round into a complete round record for display.
+     Older saved rounds may lack scoring fields, so recompute them from the
+     split the player was scored against. */
+  function completeRound(r, idx, splitsFromServer) {
+    const i = r.i !== undefined ? r.i : idx;
+    const actual = r.actual !== undefined && r.actual !== null
+      ? r.actual
+      : (splitsFromServer && splitsFromServer[i] !== undefined ? splitsFromServer[i] : splitFor(i));
+    if (r.total !== undefined && r.majority !== undefined && r.accuracy !== undefined) {
+      return { ...r, i, actual };
+    }
+    const s = scoreRound(r.guess, actual);
+    return { i, choice: r.choice, guess: r.guess, actual,
+             majority: s.majority, accuracy: s.accuracy, total: s.total };
   }
 
   /* ---------- Percentile model ----------
@@ -1199,6 +1216,8 @@
     el.realBadge.textContent = `Real Split · ${actual}% | ${100 - actual}%`;
   }
 
+  // Scoring uses the split shown at the start of the round, and that same
+  // split is stored with the round so the table and points always agree.
   function finishRound() {
     const i = game.round;
     const actual = splitFor(i);
@@ -1230,22 +1249,21 @@
     }
   }
 
+  // One ending path for both test and real runs.
   async function finishPlaythrough() {
     if (game.done) return;
+    game.done = true;
 
     const total = game.rounds.reduce((a, r) => a + r.total, 0);
 
+    // Test runs never touch the server.
     if (game.test) {
-      game.done = true;
       showResults({ rounds: game.rounds, total, test: true });
       return;
     }
 
-    game.done = true;
     el.actionBtn.disabled = true;
     el.hint.textContent = "Saving your result…";
-
-    const roundsPayload = game.rounds.map(r => ({ choice: r.choice, guess: r.guess }));
 
     try {
       const splits = await api(SUBMIT_URL, {
@@ -1255,14 +1273,16 @@
           p_day: DAY_KEY,
           p_browser_id: BID,
           p_score: total,
-          p_rounds: roundsPayload,
+          p_rounds: game.rounds.map(r => ({
+            i: r.i, choice: r.choice, guess: r.guess, actual: r.actual,
+            majority: r.majority, accuracy: r.accuracy, total: r.total
+          })),
           p_seeds: QUESTIONS.map(q => q.pctA)
         })
       });
-      currentSplits = splits;
+      if (Array.isArray(splits)) currentSplits = splits;
       await refreshDay();
       streakCount = await fetchStreak().catch(() => streakCount);
-      game.rounds.forEach(r => { r.actual = splits[r.i]; });
       showResults({ rounds: game.rounds, total, test: false });
     } catch (e) {
       if (e.status === 409) {
@@ -1279,13 +1299,10 @@
 
   function showSavedResult(note) {
     if (!myRow) return;
-    const splits = myRow.final_splits || [];
-    showResults({
-      rounds: myRow.rounds.map((r, i) => ({ ...r, i, actual: splits[i] })),
-      total: myRow.score,
-      test: false,
-      note
-    });
+    const rounds = (myRow.rounds || []).map((r, idx) =>
+      completeRound(r, idx, myRow.final_splits));
+    const total = rounds.reduce((a, r) => a + r.total, 0);
+    showResults({ rounds, total, test: false, note });
   }
 
   /* ---------- Results ---------- */
@@ -1311,17 +1328,13 @@
     el.roundRows.innerHTML = data.rounds.map(r => {
       const q = QUESTIONS[r.i];
       const pickText = r.choice === "A" ? q.A : q.B;
-      const actual = r.actual !== undefined ? r.actual : splitFor(r.i);
-      const majority = r.majority !== undefined ? r.majority : 0;
-      const accuracy = r.accuracy !== undefined ? r.accuracy : 0;
-      const total = r.total !== undefined ? r.total : majority + accuracy;
       return `<tr>
         <td><strong>R${r.i + 1}</strong><div class="q-small">${escapeHtml(q.q)}</div></td>
         <td>${escapeHtml(pickText)}</td>
         <td class="num">${r.guess}% / ${100 - r.guess}%</td>
-        <td class="num">${actual}% / ${100 - actual}%</td>
-        <td class="num"><strong>${total}</strong>
-          <div class="q-small">${majority} majority + ${accuracy} accuracy</div></td>
+        <td class="num">${r.actual}% / ${100 - r.actual}%</td>
+        <td class="num"><strong>${r.total}</strong>
+          <div class="q-small">${r.majority} majority + ${r.accuracy} accuracy</div></td>
       </tr>`;
     }).join("");
 
@@ -1384,10 +1397,9 @@
 
   /* ---------- Share card (spoiler-free) ---------- */
   function buildShareText(data) {
-    const emojis = data.rounds.map(r => {
-      const t = r.total !== undefined ? r.total : 0;
-      return t >= 12 ? "🎄" : t >= 6 ? "🎁" : "❄️";
-    }).join("");
+    const emojis = data.rounds.map(r =>
+      r.total >= 12 ? "🎄" : r.total >= 6 ? "🎁" : "❄️"
+    ).join("");
     const pct = percentileFor(data.total, BID);
     const streakLine = streakCount > 0 ? `\n🔥 ${streakCount}-day streak` : "";
     return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅${streakLine}`;
