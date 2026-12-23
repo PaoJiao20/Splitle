@@ -175,11 +175,10 @@
     letter-spacing: 4px;
     text-transform: uppercase;
     cursor: pointer;
-    transition: transform 0.15s, opacity 0.2s;
+    transition: transform 0.15s;
     box-shadow: 0 6px 0 var(--red-deep);
   }
-  .play-btn:disabled { opacity: 0.5; cursor: wait; }
-  .play-btn:hover:not(:disabled) { transform: scale(1.05); }
+  .play-btn:hover { transform: scale(1.05); }
   .play-btn::before, .play-btn::after {
     content: "";
     position: absolute;
@@ -218,12 +217,6 @@
     letter-spacing: 1.5px;
     text-transform: uppercase;
     color: var(--muted);
-  }
-  .cover-note {
-    margin-top: 10px;
-    font-size: 13px;
-    color: var(--red);
-    font-weight: 700;
   }
 
   /* ---------- How to play ---------- */
@@ -678,11 +671,10 @@
     <div class="cover-kicker">Guess the crowd. Draw the line.</div>
     <h1 class="cover-title">Split<span class="le">le</span></h1>
     <p class="cover-sub">Pick a side, drag the line to predict the split, and see how you stack up against everyone else.</p>
-    <button class="play-btn" id="playBtn" disabled>Play</button>
+    <button class="play-btn" id="playBtn">Play</button>
     <div class="cover-stats">
-      <div class="chip">🔥 Streak <b id="coverStreak">…</b></div>
+      <div class="chip">🔥 Streak <b id="coverStreak">0</b></div>
     </div>
-    <div class="cover-note hidden" id="coverNote"></div>
     <div class="cover-meta">5 questions · 75 points · new every day</div>
   </div>
 </div>
@@ -814,12 +806,6 @@
 (() => {
   "use strict";
 
-  /* ---------- Supabase ---------- */
-  const SUPABASE_URL = "https://gnqnoihoqhpfcamyosfh.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_lugVfNMO2J0xQarZOm24KA_ggzeadU6";
-  const PLAYS_URL = SUPABASE_URL + "/rest/v1/plays";
-  const SUBMIT_URL = SUPABASE_URL + "/rest/v1/rpc/submit_play";
-
   /* =====================================================================
      DAILY PUZZLE BANK
      Add one entry per day. Each entry needs a date (YYYY-MM-DD, local time),
@@ -859,7 +845,7 @@
   ];
 
   /* ---------- Config ---------- */
-  const POOL_SIZE = 50;
+  const POOL_SIZE = 50;        // placeholders per question; each is 2%
   const SEED_MEAN = 34;
   const SEED_SD = 9;
   const SWITCH_AT = 50;
@@ -867,27 +853,26 @@
   const MAX_ROUND = 15;
   const MAX_TOTAL = 75;
   const KDE_BANDWIDTH = 2.5;
-  const BID_KEY = "splitle-browser-id";
+  const STORE_PREFIX = "splitle-local-";
+  const STREAK_KEY = "splitle-streak-v1";
   const HOWTO_KEY = "splitle-skip-howto";
 
   /* ---------- Helpers ---------- */
   const $ = id => document.getElementById(id);
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
   const escapeHtml = s => String(s).replace(/[&<>"']/g, c =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  function newId() {
-    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-    return "b-" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+  function gauss() {
+    let u = 0, v = 0;
+    while (!u) u = Math.random();
+    while (!v) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
   }
-  function getBrowserId() {
-    try {
-      let id = localStorage.getItem(BID_KEY);
-      if (!id) { id = newId(); localStorage.setItem(BID_KEY, id); }
-      return id;
-    } catch (_) { return newId(); }
+  function simScore() {
+    return clamp(Math.round(SEED_MEAN + SEED_SD * gauss()), 0, MAX_TOTAL);
   }
-  const BID = getBrowserId();
 
   /* ---------- Dates & puzzle selection ---------- */
   function keyFromDate(d) {
@@ -927,68 +912,82 @@
     } catch (_) {}
   }
 
-  /* ---------- Server ---------- */
-  async function api(url, opts = {}) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+  /* ---------- Streak (this browser) ---------- */
+  function loadStreak() {
     try {
-      const headers = Object.assign({ apikey: SUPABASE_KEY }, opts.headers || {});
-      const res = await fetch(url, Object.assign({}, opts, { headers, signal: controller.signal }));
-      const text = await res.text();
-      if (!res.ok) {
-        const err = new Error(`${res.status}: ${text}`);
-        err.status = res.status;
-        throw err;
-      }
-      return text ? JSON.parse(text) : null;
-    } catch (e) {
-      if (e.name === "AbortError") throw new Error("Request timed out after 15 seconds");
-      throw e;
-    } finally {
-      clearTimeout(timer);
-    }
+      const s = JSON.parse(localStorage.getItem(STREAK_KEY));
+      if (s && typeof s.count === "number" && typeof s.last === "string") return s;
+    } catch (_) {}
+    return { count: 0, last: null };
   }
-  async function fetchDayRows() {
-    return api(`${PLAYS_URL}?day=eq.${DAY_KEY}&is_sim=eq.false&select=browser_id,score,rounds,final_splits&order=id.asc`);
+  function saveStreak(s) {
+    try { localStorage.setItem(STREAK_KEY, JSON.stringify(s)); } catch (_) {}
+  }
+  function currentStreak() {
+    const s = loadStreak();
+    if (!s.last) return 0;
+    const t = todayKey();
+    return (s.last === t || s.last === shiftKey(t, -1)) ? s.count : 0;
+  }
+  function recordStreakPlay() {
+    const t = todayKey();
+    const s = loadStreak();
+    if (s.last === t) return s.count;
+    const count = s.last === shiftKey(t, -1) ? s.count + 1 : 1;
+    saveStreak({ count, last: t });
+    return count;
   }
 
-  async function fetchStreak() {
-    const rows = await api(
-      `${PLAYS_URL}?browser_id=eq.${encodeURIComponent(BID)}&is_sim=eq.false&select=day`
-    );
-    const days = new Set(rows.map(r => r.day));
-    let cur = days.has(DAY_KEY) ? DAY_KEY : shiftKey(DAY_KEY, -1);
+  /* ---------- Local state (per day, per browser) ---------- */
+  function makePool(pctA) {
+    const nA = Math.round(pctA * POOL_SIZE / 100);
+    const pool = [];
+    for (let i = 0; i < POOL_SIZE; i++) pool.push({ choice: i < nA ? "A" : "B", isAI: true });
+    return pool;
+  }
+  function freshState() {
+    return {
+      hasVoted: false,
+      pools: QUESTIONS.map(q => makePool(q.pctA)),
+      records: [],        // { score, id, sim }
+      myResult: null
+    };
+  }
+  function storageKey() { return STORE_PREFIX + DAY_KEY; }
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(storageKey());
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && Array.isArray(s.pools) && s.pools.length === ROUNDS && Array.isArray(s.records)) return s;
+      }
+    } catch (_) {}
+    return freshState();
+  }
+  function saveState() {
+    try { localStorage.setItem(storageKey(), JSON.stringify(state)); } catch (_) {}
+  }
+  let state = loadState();
+
+  /* ---------- Pools ---------- */
+  function countA(pool) {
     let n = 0;
-    while (days.has(cur)) { n++; cur = shiftKey(cur, -1); }
+    for (const it of pool) if (it.choice === "A") n++;
     return n;
   }
-
-  /* ---------- Shared state ---------- */
-  let dayRows = [];
-  let currentSplits = null;   // option-A percentage per question, from the server
-  let myRow = null;
-  let streakCount = 0;
-
-  async function refreshDay() {
-    dayRows = await fetchDayRows();
-    myRow = dayRows.find(r => r.browser_id === BID) || null;
-    if (dayRows.length) {
-      const last = dayRows[dayRows.length - 1];
-      if (last.final_splits) currentSplits = last.final_splits;
+  function actualPctA(i) {
+    const p = state.pools[i];
+    return Math.round(countA(p) / p.length * 100);
+  }
+  function applyVote(pool, choice) {
+    const aiIdx = [];
+    for (let k = 0; k < pool.length; k++) if (pool[k].isAI) aiIdx.push(k);
+    if (aiIdx.length > 0) {
+      const pick = aiIdx[Math.floor(Math.random() * aiIdx.length)];
+      pool[pick] = { choice, isAI: false };
+    } else {
+      pool.push({ choice, isAI: false });
     }
-  }
-
-  function totalCount() { return dayRows.length; }
-
-  /* ---------- Split display ----------
-     Before any play, show the seed rounded to the 50-item grid the server uses. */
-  function seedSplit(i) {
-    const nA = Math.round(QUESTIONS[i].pctA * 50 / 100);
-    return Math.round(nA * 100 / 50);
-  }
-  function splitFor(i) {
-    if (currentSplits && currentSplits[i] !== undefined) return currentSplits[i];
-    return seedSplit(i);
   }
 
   /* ---------- Scoring ----------
@@ -1015,25 +1014,9 @@
     return { majority, accuracy, total: majority + accuracy };
   }
 
-  /* Turn a stored round into a complete round record for display.
-     Older saved rounds may lack scoring fields, so recompute them from the
-     split the player was scored against. */
-  function completeRound(r, idx, splitsFromServer) {
-    const i = r.i !== undefined ? r.i : idx;
-    const actual = r.actual !== undefined && r.actual !== null
-      ? r.actual
-      : (splitsFromServer && splitsFromServer[i] !== undefined ? splitsFromServer[i] : splitFor(i));
-    if (r.total !== undefined && r.majority !== undefined && r.accuracy !== undefined) {
-      return { ...r, i, actual };
-    }
-    const s = scoreRound(r.guess, actual);
-    return { i, choice: r.choice, guess: r.guess, actual,
-             majority: s.majority, accuracy: s.accuracy, total: s.total };
-  }
-
   /* ---------- Percentile model ----------
      Before SWITCH_AT results: normal model (mean 34, SD 9).
-     From SWITCH_AT onward: percentile and chart come from saved scores.
+     After that: percentile and chart come from saved scores in this browser.
   */
   function erf(x) {
     const s = x < 0 ? -1 : 1;
@@ -1045,13 +1028,13 @@
   }
   const normCdf = z => 0.5 * (1 + erf(z / Math.SQRT2));
   const normPdf = x => Math.exp(-0.5 * ((x - SEED_MEAN) / SEED_SD) ** 2) / (SEED_SD * Math.sqrt(2 * Math.PI));
-  function usingModel() { return totalCount() < SWITCH_AT; }
+  function usingModel() { return state.records.length < SWITCH_AT; }
 
-  function percentileFor(score, selfBid) {
+  function percentileFor(score, selfId) {
     if (usingModel()) {
       return clamp(Math.round(normCdf((score - SEED_MEAN) / SEED_SD) * 100), 0, 100);
     }
-    const others = dayRows.filter(r => r.browser_id !== selfBid);
+    const others = state.records.filter(r => !(selfId && r.id === selfId));
     if (!others.length) return 50;
     let below = 0, eq = 0;
     for (const r of others) {
@@ -1075,7 +1058,7 @@
 
   const el = {
     cover: $("cover"), playBtn: $("playBtn"),
-    coverStreak: $("coverStreak"), coverNote: $("coverNote"),
+    coverStreak: $("coverStreak"),
     howto: $("howto"), skipInstructions: $("skipInstructions"), howtoNextBtn: $("howtoNextBtn"),
     game: $("game"), results: $("results"),
     progress: $("progress"), qcount: $("qcount"), qtext: $("qtext"),
@@ -1097,7 +1080,7 @@
   };
 
   function renderCoverStats() {
-    el.coverStreak.textContent = streakCount;
+    el.coverStreak.textContent = currentStreak();
   }
 
   /* Words hide when they can no longer fit in their panel; percentages always stay. */
@@ -1138,7 +1121,7 @@
   function startPlaythrough() {
     game = {
       round: 0, rounds: [], choice: null, guess: 50,
-      phase: "pick", test: !!myRow, done: false
+      phase: "pick", test: state.hasVoted, done: false
     };
     el.results.classList.add("hidden");
     el.game.classList.remove("hidden");
@@ -1224,11 +1207,9 @@
     el.realBadge.textContent = `Real Split · ${actual}% | ${100 - actual}%`;
   }
 
-  // Scoring uses the split shown at the start of the round, and that same
-  // split is stored with the round so the table and points always agree.
   function finishRound() {
     const i = game.round;
-    const actual = splitFor(i);
+    const actual = actualPctA(i);
     const s = scoreRound(game.guess, actual);
 
     game.rounds.push({
@@ -1257,98 +1238,33 @@
     }
   }
 
-  // One ending path for both test and real runs.
-   async function finishPlaythrough() {
+  // One ending path for test and real runs.
+  function finishPlaythrough() {
     if (game.done) return;
     game.done = true;
 
     const total = game.rounds.reduce((a, r) => a + r.total, 0);
 
-    // Test runs never touch the server.
     if (game.test) {
       showResults({ rounds: game.rounds, total, test: true });
       return;
     }
 
-    el.actionBtn.disabled = true;
-    el.hint.textContent = "Saving your result…";
+    // 1) Real choices replace placeholders (then stack) in this browser
+    game.rounds.forEach(r => applyVote(state.pools[r.i], r.choice));
 
-    try {
-      const splits = await api(SUBMIT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          p_day: DAY_KEY,
-          p_browser_id: BID,
-          p_score: total,
-          p_rounds: game.rounds.map(r => ({
-            i: r.i, choice: r.choice, guess: r.guess, actual: r.actual,
-            majority: r.majority, accuracy: r.accuracy, total: r.total
-          })),
-          p_seeds: QUESTIONS.map(q => q.pctA)
-        })
-      });
-      if (Array.isArray(splits)) currentSplits = splits;
-    } catch (e) {
-      console.error("Splitle save error:", e);
-      if (e.status === 409) {
-        await refreshDay().catch(() => {});
-        showSavedResult("This browser already played today.");
-      } else {
-        game.done = false;
-        el.actionBtn.disabled = false;
-        el.hint.textContent =
-          "Couldn't save: " + String(e.message || e).slice(0, 160) + ". Tap Results to try again.";
-      }
-      return;
-    }
+    // 2) Score joins this browser's distribution
+    const id = uid();
+    state.records.push({ score: total, id, sim: false });
 
-    // The play is saved. Refreshing the day and streak is secondary, so failures here are ignored.
-    await refreshDay().catch(() => {});
-    streakCount = await fetchStreak().catch(() => streakCount);
+    // 3) Streak once per day, then lock this browser for today
+    recordStreakPlay();
+    state.hasVoted = true;
+    state.myResult = { id, total, rounds: game.rounds, date: new Date().toISOString() };
+    saveState();
+
+    renderCoverStats();
     showResults({ rounds: game.rounds, total, test: false });
-  }
-    el.actionBtn.disabled = true;
-    el.hint.textContent = "Saving your result…";
-
-    try {
-      const splits = await api(SUBMIT_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          p_day: DAY_KEY,
-          p_browser_id: BID,
-          p_score: total,
-          p_rounds: game.rounds.map(r => ({
-            i: r.i, choice: r.choice, guess: r.guess, actual: r.actual,
-            majority: r.majority, accuracy: r.accuracy, total: r.total
-          })),
-          p_seeds: QUESTIONS.map(q => q.pctA)
-        })
-      });
-      if (Array.isArray(splits)) currentSplits = splits;
-      await refreshDay();
-      streakCount = await fetchStreak().catch(() => streakCount);
-      showResults({ rounds: game.rounds, total, test: false });
-    } catch (e) {
-      if (e.status === 409) {
-        await refreshDay().catch(() => {});
-        showSavedResult("This browser already played today.");
-      } else {
-        console.error("Splitle save error:", e);
-        game.done = false;
-        el.actionBtn.disabled = false;
-        el.hint.innerHTML = "Couldn't save your result. Check your connection, then tap Results to try again.";
-      }
-    }
-  }
-
-  function showSavedResult(note) {
-    if (!myRow) return;
-    const rounds = (myRow.rounds || []).map((r, idx) =>
-      completeRound(r, idx, myRow.final_splits));
-    const total = rounds.reduce((a, r) => a + r.total, 0);
-    showResults({ rounds, total, test: false, note });
   }
 
   /* ---------- Results ---------- */
@@ -1366,7 +1282,7 @@
 
     el.resultNote.textContent = data.test
       ? "Test run · not recorded"
-      : (data.note || "Your result · saved to today's shared board");
+      : "Your result · saved in this browser";
 
     el.finalScore.textContent = data.total;
     el.totalCell.textContent = `${data.total} / ${MAX_TOTAL}`;
@@ -1384,21 +1300,21 @@
       </tr>`;
     }).join("");
 
-    el.streakNum.textContent = streakCount;
+    el.streakNum.textContent = currentStreak();
     renderPercentileAndChart();
   }
 
   function renderPercentileAndChart() {
     if (!lastData) return;
-    const pct = percentileFor(lastData.total, BID);
+    const pct = percentileFor(lastData.total, lastData.id);
     el.pctLine.innerHTML = `You outscored <b>${pct}%</b> of players`;
 
     if (usingModel()) {
       el.modelNote.textContent =
-        `Estimate from our model · ${totalCount()} of ${SWITCH_AT} results today. ` +
-        `Switches to real results at ${SWITCH_AT}.`;
+        `Estimate from our model · ${state.records.length} of ${SWITCH_AT} results in this browser. ` +
+        `Switches to saved results at ${SWITCH_AT}.`;
     } else {
-      el.modelNote.textContent = `Based on ${totalCount()} results today.`;
+      el.modelNote.textContent = `Based on ${state.records.length} results in this browser.`;
     }
     drawChart(lastData.total);
   }
@@ -1406,7 +1322,7 @@
   function drawChart(userScore) {
     const W = 400, H = 190, padX = 14, baseY = H - 34, topY = 34;
     const xOf = x => padX + (x / MAX_TOTAL) * (W - 2 * padX);
-    const scores = dayRows.map(r => r.score);
+    const scores = state.records.map(r => r.score);
     const model = usingModel();
 
     const density = x => model ? normPdf(x) : kdeAt(scores, KDE_BANDWIDTH, x);
@@ -1446,8 +1362,9 @@
     const emojis = data.rounds.map(r =>
       r.total >= 12 ? "🎄" : r.total >= 6 ? "🎁" : "❄️"
     ).join("");
-    const pct = percentileFor(data.total, BID);
-    const streakLine = streakCount > 0 ? `\n🔥 ${streakCount}-day streak` : "";
+    const pct = percentileFor(data.total, data.id);
+    const streak = currentStreak();
+    const streakLine = streak > 0 ? `\n🔥 ${streak}-day streak` : "";
     return `Splitle · ${DAY_KEY}\n${emojis}  ${data.total}/${MAX_TOTAL}\nOutscored ${pct}% of players 🎅${streakLine}`;
   }
 
@@ -1530,32 +1447,27 @@
   el.playAgainBtn.addEventListener("click", startPlaythrough);
 
   el.resetBtn.addEventListener("click", () => {
-    // Gives this browser a fresh identity so it can play as a new player.
-    try { localStorage.setItem(BID_KEY, newId()); } catch (_) {}
+    try {
+      localStorage.removeItem(storageKey());
+      localStorage.removeItem(STREAK_KEY);
+    } catch (_) {}
     setHowtoSkipped(false);
-    location.reload();
+    state = freshState();
+    saveState();
+    lastData = null;
+    el.results.classList.add("hidden");
+    el.game.classList.add("hidden");
+    el.howto.classList.add("gone");
+    renderCoverStats();
+    showCover(true);
   });
 
   /* ---------- Boot ---------- */
-  async function boot() {
-    try {
-      await refreshDay();
-      streakCount = await fetchStreak();
-    } catch (e) {
-      console.error("Splitle server error:", e);
-      el.coverNote.textContent =
-        "Couldn't reach the shared board: " + String(e.message || e).slice(0, 160);
-      el.coverNote.classList.remove("hidden");
-    }
-    el.playBtn.disabled = false;
-    renderCoverStats();
-
-    if (myRow) {
-      showCover(false);
-      showSavedResult("This browser already played today.");
-    }
+  renderCoverStats();
+  if (state.hasVoted && state.myResult) {
+    showCover(false);
+    showResults({ ...state.myResult, test: false });
   }
-  boot();
 })();
 </script>
 </body>
