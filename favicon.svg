@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <clipPath id="upper">
+      <polygon points="0,0 64,0 0,64"/>
+    </clipPath>
+    <clipPath id="lower">
+      <polygon points="64,0 64,64 0,64"/>
+    </clipPath>
+  </defs>
+  <g font-family="Franklin Gothic Medium, Helvetica Neue, Arial, sans-serif"
+     font-size="60" font-weight="900" text-anchor="middle">
+    <text x="32" y="54" fill="#C62828" stroke="#111111" stroke-width="2.5" paint-order="stroke" clip-path="url(#upper)">S</text>
+    <text x="32" y="54" fill="#1D4ED8" stroke="#111111" stroke-width="2.5" paint-order="stroke" clip-path="url(#lower)">S</text>
+  </g>
+</svg>
